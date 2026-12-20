@@ -24,11 +24,11 @@ export default function createPartners(ctx) {
   let slab = null;
   const tileGeo = new RoundedBoxGeometry(TW, TH, 0.09, 4, 0.045), sideMat = new THREE.MeshStandardMaterial({ color: 0xf4f5fb, roughness: 0.4, metalness: 0 });
   const frameGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(TW + 0.08, TH + 0.08));
-  PARTNERS.forEach(([file, name], i) => {
+  PARTNERS.forEach(([file, name, sub], i) => {
     const front = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.16 });
     const tile = new THREE.Mesh(tileGeo, [sideMat, sideMat, sideMat, sideMat, front, sideMat]);
     const frame = new THREE.LineSegments(frameGeo, new THREE.LineBasicMaterial({ color: C.teal, transparent: true, opacity: 0, toneMapped: false })); frame.position.z = 0.05; tile.add(frame);
-    const it = { file, name, i, tile, front, frame, base: new THREE.Vector3(), k: 0, col: 0, row: 0 }; tile.userData.pick = it; pickables.push(tile); wall.add(tile); items.push(it);
+    const it = { file, name, sub: sub || 'من شركاء مركز إرث', i, tile, front, frame, base: new THREE.Vector3(), k: 0, col: 0, row: 0 }; tile.userData.pick = it; pickables.push(tile); wall.add(tile); items.push(it);
     it.o = crisp.add(ui.el('div', 'ptile', `<img src="assets/img/partners/${file}.webp" alt="" draggable="false" decoding="async">`), 330, 150);
   });
   const floor = softFloor(4.4); group.add(floor);
@@ -61,8 +61,8 @@ export default function createPartners(ctx) {
         it.frame.material.opacity = it.k * 0.95; it.front.emissiveIntensity = 0.16 + it.k * 0.1; crisp.place(it.o, it.tile, TW / 2 - 0.02, TH / 2 - 0.02, 0.046, 1);
       }
     },
-    hover(it) { hover = it; if (it) ui.showTip(it.name, 'من شركاء مركز إرث', ctx.pointer.px, ctx.pointer.py); else ui.hideTip(); },
-    click(it) { hover = it; ui.showTip(it.name, 'من شركاء مركز إرث', ctx.pointer.px, ctx.pointer.py); },
+    hover(it) { hover = it; if (it) ui.showTip(it.name, it.sub, ctx.pointer.px, ctx.pointer.py); else ui.hideTip(); },
+    click(it) { hover = it; ui.showTip(it.name, it.sub, ctx.pointer.px, ctx.pointer.py); },
     drag(dx) { yawT = clamp(yawT + dx * 0.003, -0.5, 0.5); },
   };
   layout();
