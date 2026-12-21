@@ -401,6 +401,7 @@ export const PODCAST = [
   { file: '6-r-1OWdbt834', yt: 'r-1OWdbt834', title: 'خال العيال! ده طبيعي؟', guest: 'د. هاني عصام' },
   { file: '7-BrvwL78fYKg', yt: 'BrvwL78fYKg', title: 'أسرار علاج مشاكل العمود الفقري!', guest: 'د. محمود سعد' },
   { file: '8-VR5juXMKdhQ', yt: 'VR5juXMKdhQ', title: 'صوتك حلو... ليش ما تنجح؟', guest: 'هلا الحلواني' },
+  { file: '9-BlF6BxzZtAM', yt: 'BlF6BxzZtAM', title: 'خلعوا أسنانه والألم باقي!', guest: 'د. محمد الحارثي' },
 ];
 
 // ───────────── الشركاء ─────────────
