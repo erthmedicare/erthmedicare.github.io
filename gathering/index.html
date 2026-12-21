@@ -456,7 +456,7 @@ button.pick[aria-pressed="true"]{border-color:var(--sun);background:var(--sun-so
             <span class="card">
               <span class="card-top"><span class="card-brand"><span class="logo" data-logo="mark" data-light="1"></span><b>GATHERING</b></span><span class="lvl">عضو</span></span>
               <span class="card-bot">
-                <span><span class="card-name" style="display:block">عبدالله هرساني</span><span class="card-no" style="display:block">EG · 2027 · 0001</span></span>
+                <span><span class="card-name" style="display:block">عضو إرث</span><span class="card-no" style="display:block">EG · 2027 · 0001</span></span>
                 <span class="qr"><canvas id="qr" width="156" height="156" aria-label="رمز العضوية"></canvas></span>
               </span>
             </span>
@@ -894,7 +894,7 @@ button.pick[aria-pressed="true"]{border-color:var(--sun);background:var(--sun-so
 
   /* member page */
   var scanned=false;
-  function drawScan(){var a=got>=8?1:0;$('scanout').innerHTML=scanned?'<div class="result"><b>العضوية سارية ✓</b><dl><dt>العضو</dt><dd>عبدالله هرساني</dd><dt>المستوى</dt><dd>'+lv[a]+'</dd><dt>الخصم</dt><dd>'+ps[3][2][a]+'%</dd><dt>تنتهي</dt><dd>31 ديسمبر 2027</dd></dl></div>':''}
+  function drawScan(){var a=got>=8?1:0;$('scanout').innerHTML=scanned?'<div class="result"><b>العضوية سارية ✓</b><dl><dt>العضو</dt><dd>عضو إرث</dd><dt>المستوى</dt><dd>'+lv[a]+'</dd><dt>الخصم</dt><dd>'+ps[3][2][a]+'%</dd><dt>تنتهي</dt><dd>31 ديسمبر 2027</dd></dl></div>':''}
   var names=['مشي الافتتاح','جولة الدراجات','الفحص الحركي','مشي رمضان','يوم التأسيس','بطولة رمضان','يوم العائلة','تحدي الفرق'],sdates=['قريباً','29 يناير','6 فبراير','19 فبراير','22 فبراير','5 مارس','19 مارس','26 مارس'],spts=(function(){var a=[],i,t,r;for(i=0;i<24;i++){t=-Math.PI/2+i*Math.PI/12;r=i%2?39:46;a.push((50+r*Math.cos(t)).toFixed(1)+','+(50+r*Math.sin(t)).toFixed(1))}return a.join(' ')})(),base=5,got=base;
   /* medals: shape, colour and progress per medal; state follows the attendance count */
   var MD=[
