@@ -1,5 +1,5 @@
 // واجهة الموقع: العناوين، اللوحة، التلميح، القائمة، ونافذة الحجز عبر واتساب.
-import { STATIONS, TEAM, CONTACT, SERVICES, REGIONS, ABOUT } from './content.js';
+import { STATIONS, TEAM, CONTACT, SERVICES, REGIONS, ABOUT, COMMUNITY } from './content.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -20,6 +20,7 @@ export function init(navApi) {
     const li = el('li'); const b = el('button', '', esc(s.nav)); b.onclick = () => { toggleMenu(false); nav.go(i); }; li.append(b); li.style.transitionDelay = `${i * 45}ms`; $('#menuList').append(li);
     const d = el('li'); const db = el('button', '', `<i></i><span><em>${pad(i + 1)}</em>${esc(s.nav)}</span>`); db.setAttribute('aria-label', s.nav); db.onclick = () => nav.go(i); d.append(db); $('#dots').append(d);
   });
+  { const li = el('li', 'm-community'); const b = el('button', '', `<b>${esc(COMMUNITY.label)}</b><small>صفحة المجتمع</small>`); b.onclick = () => { toggleMenu(false); nav.community(); }; li.append(b); li.style.transitionDelay = `${STATIONS.length * 45}ms`; $('#menuList').append(li); }
   $('#cOf').textContent = $('#wipeOf').textContent = '/ ' + pad(STATIONS.length);
   $('#menuBtn').onclick = () => toggleMenu();
   $('#prevBtn').onclick = () => nav.prev();
@@ -64,7 +65,8 @@ export function toolsTop(y) { const t = $('#stationTools'); if (y == null) { if 
 export function chips(kind) { const a = ABOUT.find((x) => x.id === kind) || {}, arr = a.values ? a.values.map((v) => v[0]) : a.steps || []; return el('div', 't-chips', arr.map((x) => `<span>${esc(x)}</span>`).join('')); }
 
 // ── رقم القسم واسمه أثناء الانتقال ──
-export function setFxLabel(i) { $('#wipeNum').textContent = pad(i + 1); $('#wipeName').textContent = STATIONS[i].nav; }
+export function setFxLabel(i) { $('#wipeNum').parentElement.style.display = ''; $('#wipeNum').textContent = pad(i + 1); $('#wipeName').textContent = STATIONS[i].nav; }
+export function setFxName(name) { $('#wipeNum').parentElement.style.display = 'none'; $('#wipeName').textContent = name; }
 export const fxOn = (v) => body.classList.toggle('fx-on', v);
 export const fxIn = (v) => body.classList.toggle('fx-in', v); // القسم الجديد لسه يدخل: الأسماء فوق المجسمات تنتظر
 

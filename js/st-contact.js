@@ -68,6 +68,8 @@ export default function createContact(ctx) {
     click(it) { ui.openLink(it.ch.href); },
     titleExtra(acts, title) {
       acts.append(ui.button('احجز الآن', 'primary', () => ui.openBooking()));
+      // آخر شي في الموقع: الباب لصفحة مجتمع إرث
+      const cm = ui.el('button', 'btn community', '<i aria-hidden="true"></i><span><b>مجتمع إرث</b><small>فعاليات، بطاقتي، العضوية</small></span><em aria-hidden="true">‹</em>'); cm.onclick = () => ctx.community(); acts.append(cm);
       const list = ui.el('div', 't-list', `
         <a href="${CONTACT.phoneHref}"><b>هاتف التواصل</b><span dir="ltr">${CONTACT.phoneDisplay}</span></a>
         <a href="mailto:${CONTACT.email}"><b>ايميل</b><span dir="ltr">${CONTACT.email}</span></a>

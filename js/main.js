@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { STATIONS } from './content.js';
+import { STATIONS, COMMUNITY } from './content.js';
 import * as ui from './ui.js';
 import { makeBackground, makeDust, damp, clamp, easeOut, C, setTextureHook, fastPick } from './lib.js';
 import createHero from './st-hero.js';
@@ -17,6 +17,7 @@ import createPartners from './st-partners.js';
 import createContact from './st-contact.js';
 import { createFx, OUT, IN } from './fx.js';
 import { createPost } from './post.js';
+import { U as MU, OFF as morphOff, morphify, aim, createSparks } from './morph.js';
 
 const canvas = document.getElementById('gl');
 const SP = 80; // المسافة بين الأقسام
@@ -42,6 +43,7 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.5;
 
 const bg = makeBackground(); scene.add(bg);
+const sparks = createSparks(scene); // شرار التفكك والتركيب
 const dust = makeDust(coarse ? 500 : 1100, -30, SP * (STATIONS.length - 1) + 30), DUST = dust.material.opacity; scene.add(dust); dust.visible = false; // النقاط الطايرة انشالت: الخلفية نظيفة، والهوية في حلقات الأرضية
 // إضاءة استوديو نهارية: ضوء رئيسي يرمي ظل ناعم، تعبئة قوية عشان ما في جهة سوداء، ولمسة فيروزية من الخلف
 const key = new THREE.DirectionalLight(0xfff6ea, 2.3); const fill = new THREE.DirectionalLight(0xc3caff, 0.9); const rim = new THREE.DirectionalLight(C.teal, 1.1);
@@ -110,6 +112,7 @@ const ctx = {
   THREE, scene, camera, renderer, mobile, coarse, ui, pointer, loadGLB, assets: {}, stagePx: { l: 0, r: 1, t: 0, b: 1 },
   project(world, out = {}) { _v.copy(world).project(camera); out.x = (_v.x * 0.5 + 0.5) * W; out.y = (-_v.y * 0.5 + 0.5) * H; out.behind = _v.z > 1; return out; },
   go: (id) => go(typeof id === 'number' ? id : STATIONS.findIndex((s) => s.id === id)),
+  community: () => exitTo(COMMUNITY.url),
   station: (id) => stations[STATIONS.findIndex((s) => s.id === id)],
   // تجهيز خامات مجموعة قبل ما تظهر، عشان ما يصير تقطيع أول مرة
   compile(group) { const v = group.visible; group.visible = true; renderer.compile(scene, camera); group.visible = v; },
@@ -136,7 +139,16 @@ function viewTarget(st) {
 
 // الانتقال: مجسمات القسم الحالي تطلع من المسرح والقسم الجديد يدخل بحركة مختلفة في كل مرة.
 // الخلفية ما تتغطى أبداً، والحركة بين كل قسمين لها شكلها: طلوع، ابتعاد في الضباب، لفّة، انسحاب للجنب...
-const MOVE = { y: 3.4, z: -9, s: 0.9 }; // حركة وحدة خفيفة لكل الانتقالات: القسم ينسحب بهدوء، والتنويع يجي من دخلة كل قسم بمحتواه (ownIntro)
+const MOVE = { y: 3.4, z: -9, s: 0.9 };
+// الانتقال الجديد: ثلاث شخصيات تتبادل، كل قسم له دخلته. المجسمات تتفكك على شكل موجة بحافة فيروزية، والقسم الجاي يتركب بنفس الموجة
+const KINDS = [
+  { mv: { y: 1.1, z: -1.2, s: 0.97 } }, // 0 موجة صاعدة: تتكوّن من تحت لفوق، والصورة تتموّج بحلقة من مكان الضغطة
+  { mv: { x: 2.2, ry: 0.5, s: 0.97 } }, // 1 مسح جانبي: خط ضوء يعبر المسرح
+  { mv: { ry: 1.0, y: 0.35, s: 0.88 } }, // 2 دوامة: تتجمع من القلب وتلف
+];
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tap = { x: 0.5, y: 0.5, t: -9 };
+function trMove(kind, dir) { const m = KINDS[kind].mv; return { x: (m.x || 0) * dir, y: m.y || 0, z: m.z || 0, ry: m.ry || 0, s: m.s || 1 }; } // حركة وحدة خفيفة لكل الانتقالات: القسم ينسحب بهدوء، والتنويع يجي من دخلة كل قسم بمحتواه (ownIntro)
 let enterT = 9, shadowNow = true, trans = null, railPt = null; const railT = { x: 0, y: 0, r: 8 };
 // المقدمة عند أول فتح للموقع: الكاميرا تبدأ قريبة من الحوض وتطلع مع العمود وهو يتركب فقرة فقرة، بعدين تبعد ويدخل الكلام
 const INTRO = 3.6; let introT = 9, introRate = 1;
@@ -150,20 +162,42 @@ function pose(st, mv, k, flip) { // k: 0 في مكانه، 1 برا المسرح
 function go(i) {
   i = clamp(i, 0, stations.length - 1); if (!started || i === current || switching) return;
   ui.closePanel(); ui.hideTip(); setHover(null); switching = true; ui.setFxLabel(i); ui.fxOn(true);
-  trans = { to: i, t: 0, phase: 0, mv: MOVE, dir: i > current ? 1 : -1 };
+  const dirT = i > current ? 1 : -1, kind = i % 3; trans = { to: i, t: 0, phase: 0, mv: trMove(kind, dirT), dir: dirT, kind };
+  const fresh = performance.now() - tap.t < 450; post.tr.uTrO.value.set(fresh ? tap.x : stage.cx, fresh ? tap.y : 1 - stage.cy); post.tr.uTrK.value = kind; post.tr.uTrD.value = dirT;
+  if (!REDUCED) { aim(stations[current], kind, dirT); try { sparks.out(stations[current]); } catch (e) { console.warn('sparks', e); } }
   fx && fx.play(i, i < current);
   // خانة القسم الجديد في العمود الصغير: الفقرة تروح لها وتركب فيها آخر الانتقال
   const di = document.querySelectorAll('#dots button i')[i], rc = di && di.getBoundingClientRect(); railPt = rc && rc.width ? { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2, r: Math.max(6, rc.width * 0.5) } : null; if (fx) fx.target = null;
 }
+function trFx() { // التموّج على الشاشة: يكبر لين لحظة التبديل ويهدأ مع دخول القسم الجديد
+  if (REDUCED) { post.tr.uTr.value = 0; return; }
+  const all = trans.phase === 0 ? trans.t : OUT + trans.t, P = clamp(all / (OUT + IN), 0, 1), pc = OUT / (OUT + IN);
+  post.tr.uTrP.value = P; post.tr.uTr.value = P < pc ? Math.pow(P / pc, 1.6) : Math.pow(1 - (P - pc) / (1 - pc), 1.4);
+}
+// الخروج لصفحة المجتمع: القسم يتفكك بنفس الموجة، وبعدها تنفتح الصفحة
+function exitTo(url) {
+  if (!started || switching || REDUCED) { location.href = url; return; }
+  ui.closePanel(); ui.hideTip(); setHover(null); switching = true; ui.setFxName(COMMUNITY.label); ui.fxOn(true);
+  trans = { to: -1, t: 0, phase: 0, mv: trMove(0, 1), dir: 1, kind: 0, url };
+  post.tr.uTrO.value.set(stage.cx, 1 - stage.cy); post.tr.uTrK.value = 0; post.tr.uTrD.value = 1;
+  aim(stations[current], 0, 1); try { sparks.out(stations[current]); } catch (e) { console.warn('sparks', e); }
+}
+addEventListener('pageshow', (e) => { // رجع من صفحة المجتمع بزر الرجوع: نرجّع القسم زي ما كان
+  if (!e.persisted || !trans || trans.to !== -1) return;
+  pose(stations[current], null); trans = null; switching = false; morphOff(); post.tr.uTr.value = 0; sparks.hide(); ui.fxOn(false);
+});
 function runTrans(dt) {
-  trans.t += dt; shadowNow = true;
+  trans.t += dt; shadowNow = true; trFx();
   if (trans.phase === 0) {
     const k = Math.pow(clamp(trans.t / OUT, 0, 1), 2.2); pose(stations[current], trans.mv, k, trans.dir); dust.material.opacity = DUST * (1 - k);
-    if (trans.t >= OUT) { const old = stations[current]; jump(trans.to); pose(old, null); trans.phase = 1; trans.t = 0; ui.fxOn(false); ui.fxIn(true); }
+    if (!REDUCED) { const cx = -0.2 + 1.4 * Math.pow(clamp(trans.t / OUT, 0, 1), 1.15); MU.uCut.value.set(cx, 9); sparks.set(0, cx, time, stations[current]); }
+    if (trans.to === -1) { if (trans.t >= OUT && !trans.left) { trans.left = true; location.href = trans.url; } return; }
+    if (trans.t >= OUT) { const old = stations[current]; jump(trans.to); pose(old, null); trans.phase = 1; trans.t = 0; ui.fxOn(false); ui.fxIn(true); if (!REDUCED) { aim(stations[current], trans.kind, trans.dir); MU.uCut.value.set(-9, -0.2); try { sparks.in(stations[current]); } catch (e) { console.warn('sparks', e); } } }
   }
   if (trans.phase === 1) {
     const st = stations[current], k = 1 - easeOut(clamp(trans.t / IN, 0, 1)); if (!st.ownIntro) pose(st, trans.mv, k, -trans.dir); dust.material.opacity = DUST * (1 - k);
-    if (trans.t >= IN) { pose(st, null); dust.material.opacity = DUST; trans = null; switching = false; ui.fxIn(false); }
+    if (!REDUCED) { const cy = -0.2 + 1.45 * Math.pow(clamp(trans.t / (IN * 0.92), 0, 1), 0.85); MU.uCut.value.set(-9, cy); sparks.set(1, cy, time); sparks.set(0, 1.2 + trans.t / IN, time); }
+    if (trans.t >= IN) { pose(st, null); dust.material.opacity = DUST; trans = null; switching = false; ui.fxIn(false); morphOff(); post.tr.uTr.value = 0; sparks.hide(); }
   }
 }
 function jump(i) {
@@ -175,7 +209,7 @@ function jump(i) {
   camLook.copy(tLook); camPos.copy(tPos); // الكاميرا تنتقل مباشرة، والحركة كلها من المجسمات نفسها
 }
 function activate() {
-  const st = stations[current]; st.group.visible = true; st.prepare && st.prepare(); const nx = stations[current + 1]; nx && nx.prepare && nx.prepare();
+  const st = stations[current]; morphify(st.group); st.group.visible = true; st.prepare && st.prepare(); const nx = stations[current + 1]; nx && nx.prepare && nx.prepare();
   st.enter && st.enter(); ui.setStation(current, st.titleExtra ? (a, t) => st.titleExtra(a, t) : null); ui.setTools(st.tools || null);
 }
 
@@ -208,6 +242,7 @@ canvas.addEventListener('pointermove', (e) => {
   } else if (e.pointerType === 'mouse') pickDirty = true;
 });
 canvas.addEventListener('pointerup', (e) => {
+  tap.x = e.clientX / W; tap.y = 1 - e.clientY / H; tap.t = performance.now();
   if (!down) return; const d = down; down = null; canvas.style.cursor = '';
   const tx = e.clientX - d.x, ty = e.clientY - d.y;
   if (!d.moved) { // ضغطة
@@ -271,10 +306,15 @@ function tick(dt) {
   }
   const camD = camPos.distanceTo(camLook); scene.fog.density = Math.min(0.02, 0.2 / Math.max(camD, 1)); // الضباب يتبع بعد الكاميرا: المجسم اللي نشوفه يبقى واضح حتى لو الكاميرا بعيدة (الجوال)
   const par = coarse ? 0 : camD * 0.022;
-  camera.position.set(camPos.x + pointer.x * par, camPos.y + pointer.y * par * 0.6, camPos.z); camera.lookAt(camLook);
+  // حركة كاميرا خفيفة مع الانتقال: تبعد شوي والقسم يطلع، وتقرّب بنعومة والجديد يتركب (والدوامة فيها ميلان بسيط)
+  let dol = 0, roll = 0;
+  if (trans && !REDUCED) { if (trans.phase === 0) dol = 0.1 * Math.pow(clamp(trans.t / OUT, 0, 1), 2); else { const e = 1 - easeOut(clamp(trans.t / IN, 0, 1)); dol = 0.14 * e; if (trans.kind === 2) roll = 0.07 * trans.dir * e; } }
+  const cx = camLook.x + (camPos.x - camLook.x) * (1 + dol), cy = camLook.y + (camPos.y - camLook.y) * (1 + dol), cz = camLook.z + (camPos.z - camLook.z) * (1 + dol);
+  camera.position.set(cx + pointer.x * par, cy + pointer.y * par * 0.6, cz); camera.lookAt(camLook); if (roll) camera.rotateZ(roll);
   camera.setViewOffset(W, H, (0.5 - stage.cx) * W, (0.5 - stage.cy) * H, W, H);
   if (fx && fx.drawn) { fx.camera.setViewOffset(W, H, (0.5 - stage.cx) * W, (0.5 - stage.cy) * H, W, H); if (railPt) { railT.x = ((railPt.x + (0.5 - stage.cx) * W) / W) * 2 - 1; railT.y = -(((railPt.y + (0.5 - stage.cy) * H) / H) * 2 - 1); railT.r = railPt.r; fx.target = railT; } } // الفقرة في نص المسرح، مو نص الشاشة
   bg.position.copy(camera.position); bg.material.uniforms.time.value = t;
+  if (trans) sparks.size(0.05 * (H * pr * 0.5) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
   placeLights(st);
   camera.updateMatrixWorld();
   if (st.toolsAnchor && !mobile()) { // الشاشات الكبيرة: أزرار القسم تلزق تحت منصته مباشرة بدل ما تبقى بعيدة تحت. نحسب مكان حافة المنصة بدون أثر حركة الماوس عشان الأزرار ما تهتز
@@ -288,7 +328,7 @@ function tick(dt) {
   fx && fx.update(dt);
   // الظل يتحدّث فريم ويرتاح فريم: الفرق ما ينشاف، والحمل ينزل للنص. والقسم الثقيل يحدّث ظله بس لما يتحرك
   // على الجوال: وقت الانتقال بين الأقسام الظل يخفت وما ينحسب (حسابه والمجسمات كلها تتحرك هو أثقل شي في الانتقال)، ويرجع أول ما يستقر القسم
-  if (coarse) key.shadow.intensity = damp(key.shadow.intensity, switching ? 0 : 1, switching ? 14 : 5, dt);
+  key.shadow.intensity = damp(key.shadow.intensity, switching ? 0 : 1, switching ? 14 : 5, dt); // الظل ما يتبع التفكك، فيخفت وقت الانتقال ويرجع لما يستقر القسم
   if (!(coarse && switching) && (shadowNow || (st.shadowDirty ? st.shadowDirty() : frameNo % shadowEvery === 0))) { renderer.shadowMap.needsUpdate = true; shadowNow = false; }
   frameNo++;
   draw();
@@ -301,7 +341,7 @@ function shadowize(root) {
 }
 async function start() {
   const TM = (window.__erthT = { t0: Math.round(performance.now()) }), mark = (k) => { TM[k] = Math.round(performance.now() - TM.t0); }; // توقيت مراحل الفتح (للفحص)
-  ui.init({ go, next: () => go(current + 1), prev: () => go(current - 1), current: 0 });
+  ui.init({ go, next: () => go(current + 1), prev: () => go(current - 1), community: () => exitTo(COMMUNITY.url), current: 0 });
   const bar = (v) => { loadbar.style.width = `${Math.round(v * 100)}%`; }, prog = (a, b) => (p) => bar(a + (b - a) * p);
   // فتح سريع: ما ننتظر إلا الهيكل (البداية تحتاجه). مجسمات العضلات والجلد تكمل تحميلها في الخلفية وقسم الجسم يتركب لما توصل،
   // وباقي الأقسام تتجهز لكرت الشاشة واحد واحد بعد المقدمة بدل ما الزائر ينتظرها كلها قدام شاشة تحميل.
@@ -313,7 +353,7 @@ async function start() {
   try { ctx.assets.spine.updateMatrixWorld(true); fx = createFx({ scene, skeleton: ctx.assets.spine, textEl: document.getElementById('fxText') }); } catch (e) { console.warn('fx', e); fx = null; }
   await Promise.race([document.fonts.ready.catch(() => {}), new Promise((r) => setTimeout(r, 1200))]); mark('fonts');
   const makers = [createHero, createAbout, createBody, createTools, createTeam, createPodcast, createLibrary, createPartners, createContact], BODY = makers.indexOf(createBody);
-  const mount = (st, i) => { st.home = i * SP; st.group.position.x = st.home; st.group.visible = false; scene.add(st.group); shadowize(st.group); return st; };
+  const mount = (st, i) => { st.home = i * SP; st.group.position.x = st.home; st.group.visible = false; scene.add(st.group); shadowize(st.group); morphify(st.group); return st; };
   const bodyStub = () => ({ id: 'body', stub: true, group: new THREE.Group(), pickables: [], view: { look: [0, 3.2, 0], dir: [0, 0.03, 1], fitW: 6, fitH: 7.5 }, update() {}, resize() {} });
   stations = makers.map((mk, i) => mount(i === BODY ? bodyStub() : mk(ctx), i)); mark('stations');
   const h = STATIONS.findIndex((x) => '#' + x.id === location.hash); current = h > 0 ? h : 0;
@@ -336,7 +376,7 @@ async function start() {
   // مساحة المجسمات تنقاس من جديد الآن: القياس الأول صار قبل ما ينكتب عنوان القسم وتتحمل الخطوط، فكان الكلام يتراكب مع المجسم عند أول فتح
   ui.stageDirty(4000); document.fonts.ready.then(() => ui.stageDirty(2500)).catch(() => {}); addEventListener('load', () => ui.stageDirty(2500)); addEventListener('orientationchange', () => ui.stageDirty(2500));
   requestAnimationFrame(frame);
-  { if (LI && LI.leave) LI.leave(); else document.getElementById('loader').classList.add('done'); const s0 = stations[current]; s0.enter && s0.enter(); enterT = 0; if (s0.ownIntro && document.body.classList.contains('intro')) introT = 0; else endIntro(); if (!s0.ownIntro) { trans = { to: current, t: 0, phase: 1, mv: MOVE, dir: 1 }; switching = true; ui.fxIn(true); } }
+  { if (LI && LI.leave) LI.leave(); else document.getElementById('loader').classList.add('done'); const s0 = stations[current]; s0.enter && s0.enter(); enterT = 0; if (s0.ownIntro && document.body.classList.contains('intro')) introT = 0; else endIntro(); if (!s0.ownIntro) { const kd = current % 3; trans = { to: current, t: 0, phase: 1, mv: trMove(kd, 1), dir: 1, kind: kd }; post.tr.uTrK.value = kd; post.tr.uTrD.value = 1; post.tr.uTrO.value.set(stage.cx, 1 - stage.cy); if (!REDUCED) { aim(s0, kd, 1); MU.uCut.value.set(-9, -0.2); try { sparks.in(s0); } catch (e) { console.warn('sparks', e); } } switching = true; ui.fxIn(true); } }
   // ── في الخلفية ──
   const calm = () => new Promise((res) => { const w = () => (introT < INTRO || switching || enterT < 1.2 ? setTimeout(w, 300) : res()); w(); }); // ننتظر لين تهدأ الحركة عشان التجهيز ما يقطّعها
   const warmRT = new THREE.WebGLRenderTarget(64, 64);

@@ -465,3 +465,23 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
 .t-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; max-width: 30em; }
 .t-chips span { padding: 6px 15px; border-radius: 999px; background: rgba(255,255,255,.72); border: 1px solid var(--edge); font-size: clamp(13px, 1vw, 15px); font-weight: 600; color: var(--text); }
 @media (max-width: 860px) { .t-chips { display: none; } }
+
+/* ── زر مجتمع إرث: آخر شي في الموقع، يفتح صفحة المجتمع ── */
+.btn.community { position: relative; display: inline-flex; align-items: center; gap: 12px; padding: 10px 16px 10px 14px; border-radius: 18px; color: #fff; text-align: right; background: linear-gradient(135deg, #2F3776, #4953A1 55%, #5a3f8f); box-shadow: 0 14px 34px -14px rgba(47, 55, 118, .75), inset 0 1px 0 rgba(255, 255, 255, .18); overflow: hidden; isolation: isolate; transition: transform .35s var(--ease), box-shadow .35s; }
+.btn.community::before { content: ''; position: absolute; inset: -40% -10%; z-index: -1; background: conic-gradient(from 0deg, transparent 0 70%, rgba(255, 138, 76, .55), transparent 85%); animation: cmSpin 4.5s linear infinite; }
+.btn.community::after { content: ''; position: absolute; inset: 2px; z-index: -1; border-radius: 16px; background: linear-gradient(135deg, #2F3776, #4953A1 60%, #57408c); }
+.btn.community i { width: 12px; height: 12px; border-radius: 3px; transform: rotate(45deg); background: #FF8A4C; box-shadow: 0 0 0 4px rgba(255, 138, 76, .22); flex: none; animation: cmPulse 2.2s ease-in-out infinite; }
+.btn.community span { display: grid; line-height: 1.35; }
+.btn.community b { font-weight: 800; font-size: 16px; }
+.btn.community small { font-weight: 400; font-size: 12px; opacity: .78; }
+.btn.community em { font-style: normal; font-size: 22px; line-height: 1; margin-inline-start: 6px; transition: transform .35s var(--ease); }
+.btn.community:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -14px rgba(47, 55, 118, .85); }
+.btn.community:hover em { transform: translateX(-5px); }
+@keyframes cmSpin { to { transform: rotate(360deg); } }
+@keyframes cmPulse { 50% { box-shadow: 0 0 0 8px rgba(255, 138, 76, 0); } }
+#menu li.m-community { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(73, 83, 161, .16); }
+#menu li.m-community button { color: var(--purple); align-items: center; }
+#menu li.m-community button::before { content: ''; width: 12px; height: 12px; border-radius: 3px; transform: rotate(45deg); background: #FF8A4C; align-self: center; }
+#menu li.m-community b { font-weight: 800; }
+#menu li.m-community small { font-size: .5em; font-weight: 500; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .btn.community::before, .btn.community i { animation: none; } }
