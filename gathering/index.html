@@ -418,11 +418,14 @@ button.pick[aria-pressed="true"]{border-color:var(--sun);background:var(--sun-so
   .m b{font-size:13px} .m small{font-size:12.5px}
   .mdetail em{margin-inline-start:0}
 }
+.demo-banner{display:block;margin:0;padding:6px 14px;background:var(--sun-soft);color:var(--purple-deep);border-bottom:1px solid #F6C9AE;font-family:var(--font);font-size:13.5px;font-weight:700;line-height:1.5;text-align:center}
+#bookdlg .demo-banner{border-radius:0}
 </style>
 
 <div class="page" lang="ar" dir="rtl">
 
 <header class="top">
+  <p class="demo-banner" role="note">نسخة تجريبية: الحجز هنا ما ينرسل ولا ينحفظ</p>
   <div class="wrap">
     <a class="brand" href="#home">
       <span class="logo" data-logo="mark" role="img" aria-label="شعار مركز إرث الرعاية الطبية"></span>
@@ -606,6 +609,7 @@ button.pick[aria-pressed="true"]{border-color:var(--sun);background:var(--sun-so
 
 <dialog id="joindlg" aria-labelledby="jh"><h3 id="jh">التسجيل</h3><p>هذا نموذج للعرض. التسجيل والدفع يتفعّلون في النسخة الفعلية.</p><button class="btn" id="jok">تمام</button></dialog>
 <dialog id="bookdlg" aria-labelledby="bkh">
+  <p class="demo-banner" role="note">نسخة تجريبية: الحجز هنا ما ينرسل ولا ينحفظ</p>
   <div class="bk-head"><h3 id="bkh">احجز مكانك</h3><button class="bk-x" id="bk-x" type="button" aria-label="إغلاق">×</button></div>
   <ol class="bk-steps" id="bk-steps"><li>الفعالية</li><li>بياناتك</li><li>التأكيد</li></ol>
   <div class="bk-body" data-st="1">
