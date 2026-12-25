@@ -534,7 +534,9 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
   /* الكروت لما تصغر: الاسم والمنطقة بس وبخط أكبر، والباقي مكتوب في الشريط تحتها */
   body.short .xc-txt small, body.short .xc-txt em, body.short .xc-area, body.short .pc-txt small { display: none; }
   body.short .xc-txt b { font-size: 36px; line-height: 1.35; }
-  body.short .pc-txt b { font-size: 31px; -webkit-line-clamp: 1; }
+  body.short .pc-img { height: 62%; }
+  body.short .pc-txt { padding: 2px 14px; }
+  body.short .pc-txt b { font-size: 42px; line-height: 1.28; }
   /* رقم القسم واسمه وقت الانتقال: في مكان العنوان بالضبط، يظهر والعنوان مخفي ويختفي قبل ما يرجع، فما يجي على المجسمات ولا على الأزرار */
   #fxText { left: 16px; right: 16px; width: auto; top: 80px; height: auto; padding: 0; }
 }
