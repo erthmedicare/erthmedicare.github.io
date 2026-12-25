@@ -47,7 +47,7 @@ export default function createContact(ctx) {
   function layout() {
     const m = ctx.mobile(); short = m && stageH() > 1 && stageH() < 320; logo.visible = !short; gems.forEach((g) => { g.visible = !short; }); if (short) crisp.off(lo);
     // شاشة قصيرة: الشعار الكبير ينشال (موجود فوق في الشريط) والأيقونات تاخذ المساحة كلها فتبقى واضحة وسهلة الضغط
-    if (short) { pod.scale.setScalar(0.8); items.forEach((it, i) => { it.base.set((i % 3 - 1) * 2.05, 3.4 - Math.floor(i / 3) * 2.05, 0.6); it.lb.position.y = -0.92; }); st.view = { look: [0, 1.95, 0], dir: [0, 0.03, 1], fitW: 6.0, fitH: 4.7 }; }
+    if (short) { pod.scale.setScalar(0.8); items.forEach((it, i) => { it.base.set((i % 3 - 1) * 2.05, 3.4 - Math.floor(i / 3) * 2.05, 0.6); it.lb.position.y = -0.92; }); st.view = { look: [0, 1.95, 0], dir: [0, 0.03, 1], fitW: 6.0, fitH: innerWidth > innerHeight ? 5.5 : 4.7 }; }
     else if (m) { pod.scale.setScalar(1); items.forEach((it, i) => { it.base.set((i % 3 - 1) * 1.75, 3.35 - Math.floor(i / 3) * 2.0, 0.6); it.lb.scale.setScalar(1.35); it.lb.position.y = -0.9; }); logo.position.set(0, 6.05, -0.4); logo.scale.setScalar(0.92); st.view = { look: [0, 3.95, 0], dir: [0, 0.03, 1], fitW: 5.6, fitH: 8.0 }; }
     // الشاشات الكبيرة: قوس أوسع عشان المكعبات وأسماؤها ما تركب على بعض، والمنصة أصغر عشان تبان كاملة
     else { pod.scale.setScalar(0.72); items.forEach((it, i) => { const th = (i - 2.5) * 0.21; it.lb.scale.setScalar(1); it.lb.position.y = -0.95; it.base.set(Math.sin(th) * 9, 1.95, Math.cos(th) * 9 - 8.2); }); logo.position.set(0, 4.9, -0.9); logo.scale.setScalar(0.92); st.view = { look: [0, 2.65, 0], dir: [0, 0.05, 1], fitW: 10.6, fitH: 7.8 }; }
