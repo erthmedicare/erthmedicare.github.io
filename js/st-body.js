@@ -90,7 +90,7 @@ export function createBodyWait(ctx, retry) {
     resize() { view.fitH = d() ? 5.2 : 4.5; view.look[1] = d() ? 1.9 : 2.14; },
     progress(p) { const bad = p < 0; msg.style.display = pct.style.display = bar.style.display = bad ? 'none' : ''; again.style.display = bad ? '' : 'none'; if (!bad) { const t = `${Math.round(p * 100)}%`; if (pct.textContent !== t) { pct.textContent = t; bar.style.transform = `scaleX(${p.toFixed(3)})`; } } },
     select(id) { st.picked = id; ui.closePanel(); }, // اختار منطقة قبل ما يوصل الجسم: تنفتح له أول ما يوصل
-    hold() { group.traverse((o) => { if (o.isMesh && o.material && !o.material.isShaderMaterial) { o.material = o.material.clone(); o.material.userData.noMorph = true; } }); }, // يبقى ظاهر والجسم يتركب حوله
+    hold() { const own = (m) => { if (m.isShaderMaterial) return m; const c = m.clone(); c.userData.noMorph = true; return c; }; group.traverse((o) => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material); }); }, // يبقى ظاهر والجسم يتركب حوله
     update(dt, t) { body.rotation.y = Math.sin(t * 0.4) * 0.03; },
     titleExtra: bodyTitle(ctx),
   };
@@ -162,8 +162,9 @@ export default function createBody(ctx) {
   // توزيع الأسماء في العمود بمسافة ثابتة بينها، من غير ما تطلع برا المسرح
   function spread(list, gap, top, bottom) {
     list.sort((a, b) => a.ay - b.ay); const n = list.length; if (!n) return;
-    for (let i = 0; i < n; i++) list[i].ty = i ? Math.max(list[i].ay, list[i - 1].ty + gap) : Math.max(top, list[i].ay);
-    if (list[n - 1].ty > bottom) { list[n - 1].ty = bottom; for (let i = n - 2; i >= 0; i--) list[i].ty = Math.min(list[i].ty, list[i + 1].ty - gap); }
+    const g = (a, b) => Math.max(gap, ((a.bh || 0) + (b.bh || 0)) / 2 + 3); // الاسم الطويل على سطرين ياخذ مكان أكبر
+    for (let i = 0; i < n; i++) list[i].ty = i ? Math.max(list[i].ay, list[i - 1].ty + g(list[i - 1], list[i])) : Math.max(top, list[i].ay);
+    if (list[n - 1].ty > bottom) { list[n - 1].ty = bottom; for (let i = n - 2; i >= 0; i--) list[i].ty = Math.min(list[i].ty, list[i + 1].ty - g(list[i], list[i + 1])); }
   }
   function build() {
     group.updateMatrixWorld(true); inv.copy(body.matrixWorld).invert();
@@ -319,7 +320,7 @@ export default function createBody(ctx) {
         const gap = small ? 30 : 42; spread(L, gap, sp.t + 26, sp.b - 22); spread(R, gap, sp.t + 26, sp.b - 22);
         for (const h of hsEls) {
           if (h.r.group !== mode) continue;
-          if (!h.bw) h.bw = h.el.offsetWidth || 110; // العرض ينقاس مرة وحدة، مو كل فريم
+          if (!h.bw) { h.bw = h.el.offsetWidth || 110; h.bh = small ? h.el.offsetHeight : 0; } // العرض ينقاس مرة وحدة، مو كل فريم
           let tx = h.right ? cxp + half : cxp - half; tx = h.right ? Math.min(tx, vw - h.bw - 6) : Math.max(tx, h.bw + 6);
           h.x = h.x === undefined ? tx : damp(h.x, tx, 12, dt); h.y = h.y === undefined ? h.ty : damp(h.y, h.ty, 12, dt);
           const lx = Math.round(h.x * 2) / 2, ly = Math.round(h.y * 2) / 2;

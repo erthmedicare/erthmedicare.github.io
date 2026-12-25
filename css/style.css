@@ -507,4 +507,5 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
   .btn, #title .sub, #cName, .p-text, .p-h, .p-list li, .p-list.care li::before, .p-chips span, .p-chips button, .p-steps span, .p-values span, .p-apply b, .p-alert, .p-service p, .m-sub, .m-card b, .m-form label, .m-form input, .m-form textarea, .m-form select, .m-msg, .m-actions .btn { font-size: var(--t-m); }
   #counter b, #tip b, .p-lead, .p-quote, .p-cta .btn, .p-service h3, .p-values b { font-size: var(--t-l); }
   .hs.sec b em { font-size: 1em; }
+  .hs.tag b { white-space: normal; max-width: 112px; line-height: 1.4; text-align: center; text-wrap: balance; } /* الاسم الطويل على سطرين بدل ما يركب على الجسم */
 }
