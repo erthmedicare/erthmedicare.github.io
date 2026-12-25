@@ -508,4 +508,12 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
   #counter b, #tip b, .p-lead, .p-quote, .p-cta .btn, .p-service h3, .p-values b { font-size: var(--t-l); }
   .hs.sec b em { font-size: 1em; }
   .hs.tag b { white-space: normal; max-width: 112px; line-height: 1.4; text-align: center; text-wrap: balance; } /* الاسم الطويل على سطرين بدل ما يركب على الجسم */
+  .cnum { white-space: nowrap; }
 }
+@media (max-width: 384px) { /* جوالات صغيرة: نفس الكلام بمسافات أضيق، ولو ما كفّى ينزل سطر ثاني بدل ما ينقص */
+  .seg { padding: 4px; gap: 0; }
+  .seg button { padding: 0 4px; white-space: normal; line-height: 1.3; }
+  #counter { padding: 0; gap: 6px; }
+  .dots-row { gap: 6px; }
+}
+@media (max-width: 340px) { #cOf { display: none; } #cName { font-size: var(--t-s); } .top-actions .btn.primary { padding: 0 12px; white-space: nowrap; } .brand img { display: none; } }
