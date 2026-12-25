@@ -70,6 +70,33 @@ function boneMaterial(emissive, hotU) {
 }
 const TENDON = /tendon|linea-alba|aponeurosis/;
 
+// كلام وأزرار قسم الجسم: نفسها وهو ينزل وبعد ما يوصل
+const bodyTitle = (ctx) => (acts) => {
+  const { ui } = ctx;
+  acts.before(ui.chips('mission'));
+  acts.append(ui.button('خدماتنا العلاجية', 'primary', () => ui.openPanel(ui.serviceNodes((id) => ctx.station('body').select(id)))), ui.button('احجز تقييمك', 'line', () => ui.openBooking()));
+};
+
+// قسم الجسم لين تنزل مجسماته: العمود الفقري (موجود من البداية) على نفس المنصة وفي نفس مكانه بالضبط، ونسبة التحميل تحته
+export function createBodyWait(ctx, retry) {
+  const { ui } = ctx, group = new THREE.Group(), body = new THREE.Group(); body.position.y = 2.12; group.add(body, podium(1.6));
+  const src = ctx.assets.spine; src.updateMatrixWorld(true); const list = []; src.traverse((o) => { if (o.isMesh) list.push(o); });
+  const spine = new THREE.Mesh(mergeMeshes(list, new THREE.Matrix4(), false), new THREE.MeshStandardMaterial({ color: 0xd6ccb8, roughness: 0.46, metalness: 0, envMapIntensity: 0.75 })); spine.castShadow = spine.receiveShadow = true; body.add(spine);
+  const pill = ui.el('div', 'seg glass wait'), msg = ui.el('span', '', 'نجهّز لك الجسم'), pct = ui.el('b', ''), bar = ui.el('i'); pct.dir = 'ltr'; pill.append(msg, pct, bar);
+  const again = ui.el('button', '', 'ما اكتمل التحميل، اضغط للمحاولة'); again.onclick = () => retry(); again.style.display = 'none'; pill.append(again);
+  const d = () => !ctx.mobile(), view = { look: [0, 2.14, 0], dir: [0, 0.03, 1], fitW: 4.3, fitH: 4.5 };
+  const st = {
+    id: 'body', stub: true, group, pickables: [], view, tools: pill, toolsAnchor: [0, -0.1, 2.05], picked: null,
+    resize() { view.fitH = d() ? 5.2 : 4.5; view.look[1] = d() ? 1.9 : 2.14; },
+    progress(p) { const bad = p < 0; msg.style.display = pct.style.display = bar.style.display = bad ? 'none' : ''; again.style.display = bad ? '' : 'none'; if (!bad) { const t = `${Math.round(p * 100)}%`; if (pct.textContent !== t) { pct.textContent = t; bar.style.transform = `scaleX(${p.toFixed(3)})`; } } },
+    select(id) { st.picked = id; ui.closePanel(); }, // اختار منطقة قبل ما يوصل الجسم: تنفتح له أول ما يوصل
+    hold() { group.traverse((o) => { if (o.isMesh && o.material && !o.material.isShaderMaterial) { o.material = o.material.clone(); o.material.userData.noMorph = true; } }); }, // يبقى ظاهر والجسم يتركب حوله
+    update(dt, t) { body.rotation.y = Math.sin(t * 0.4) * 0.03; },
+    titleExtra: bodyTitle(ctx),
+  };
+  st.resize(); return st;
+}
+
 export default function createBody(ctx) {
   const { ui } = ctx, { P } = ui;
   const group = new THREE.Group(), body = new THREE.Group(); group.add(body); body.position.y = 2.12;
@@ -306,10 +333,7 @@ export default function createBody(ctx) {
         }
       }
     },
-    titleExtra(acts) {
-      acts.before(ui.chips('mission'));
-      acts.append(ui.button('خدماتنا العلاجية', 'primary', () => ui.openPanel(ui.serviceNodes((id) => st.select(id)))), ui.button('احجز تقييمك', 'line', () => ui.openBooking()));
-    },
+    titleExtra: bodyTitle(ctx),
   };
   if (ctx.assets.skin) { try { buildSkin(ctx.assets.skin); } catch (e) { console.warn('skin', e); } }
   build(); setGroup(mode, true);

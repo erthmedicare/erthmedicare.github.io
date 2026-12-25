@@ -21,7 +21,7 @@ export function init(navApi) {
     const d = el('li'); const db = el('button', '', `<i></i><span><em>${pad(i + 1)}</em>${esc(s.nav)}</span>`); db.setAttribute('aria-label', s.nav); db.onclick = () => nav.go(i); d.append(db); $('#dots').append(d);
   });
   $('#cOf').textContent = $('#wipeOf').textContent = '/ ' + pad(STATIONS.length);
-  $('#menuBtn').onclick = () => toggleMenu();
+  $('#menuBtn').onclick = () => { toggleMenu(); if (state.menuOpen) nav.near && nav.near(); }; // فتح القائمة يعني ممكن ينط لأي قسم: نبدأ ننزّل الجسم
   $('#prevBtn').onclick = () => nav.prev();
   $('#nextBtn').onclick = () => nav.next();
   $('#bookBtn').onclick = () => openBooking();

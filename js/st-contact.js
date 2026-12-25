@@ -41,14 +41,14 @@ export default function createContact(ctx) {
     const tok = new THREE.Mesh(geo, mat), holder = new THREE.Group(); holder.add(tok);
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.74), new THREE.MeshBasicMaterial({ map: glyphTexture(ch.id), transparent: true, depthWrite: false, color: hdr(0xffffff, 1.25), toneMapped: false })); gl.position.z = 0.176; tok.add(gl);
     const lb = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.375), new THREE.MeshBasicMaterial({ map: textTexture(ch.label, { size: 70, w: 512, h: 128 }), transparent: true, depthWrite: false })); lb.position.y = -0.95; holder.add(lb);
-    const it = { ch, i, holder, tok, mat, base: new THREE.Vector3(), k: 0 }; tok.userData.pick = it; gl.userData.pick = it; pickables.push(tok); group.add(holder); items.push(it);
+    const it = { ch, i, holder, tok, mat, lb, base: new THREE.Vector3(), k: 0 }; tok.userData.pick = it; gl.userData.pick = it; pickables.push(tok); group.add(holder); items.push(it);
   });
   let hover = null;
   function layout() {
     const m = ctx.mobile();
-    if (m) { pod.scale.setScalar(1); items.forEach((it, i) => it.base.set((i % 3 - 1) * 1.75, 3.35 - Math.floor(i / 3) * 2.0, 0.6)); logo.position.set(0, 6.05, -0.4); logo.scale.setScalar(0.92); st.view = { look: [0, 3.95, 0], dir: [0, 0.03, 1], fitW: 5.6, fitH: 8.0 }; }
+    if (m) { pod.scale.setScalar(1); items.forEach((it, i) => { it.base.set((i % 3 - 1) * 1.75, 3.35 - Math.floor(i / 3) * 2.0, 0.6); it.lb.scale.setScalar(1.35); it.lb.position.y = -0.9; }); logo.position.set(0, 6.05, -0.4); logo.scale.setScalar(0.92); st.view = { look: [0, 3.95, 0], dir: [0, 0.03, 1], fitW: 5.6, fitH: 8.0 }; }
     // الشاشات الكبيرة: قوس أوسع عشان المكعبات وأسماؤها ما تركب على بعض، والمنصة أصغر عشان تبان كاملة
-    else { pod.scale.setScalar(0.72); items.forEach((it, i) => { const th = (i - 2.5) * 0.21; it.base.set(Math.sin(th) * 9, 1.95, Math.cos(th) * 9 - 8.2); }); logo.position.set(0, 4.9, -0.9); logo.scale.setScalar(0.92); st.view = { look: [0, 2.65, 0], dir: [0, 0.05, 1], fitW: 10.6, fitH: 7.8 }; }
+    else { pod.scale.setScalar(0.72); items.forEach((it, i) => { const th = (i - 2.5) * 0.21; it.lb.scale.setScalar(1); it.lb.position.y = -0.95; it.base.set(Math.sin(th) * 9, 1.95, Math.cos(th) * 9 - 8.2); }); logo.position.set(0, 4.9, -0.9); logo.scale.setScalar(0.92); st.view = { look: [0, 2.65, 0], dir: [0, 0.05, 1], fitW: 10.6, fitH: 7.8 }; }
   }
   const st = {
     id: 'contact', group, pickables, view: null, resize: layout,
