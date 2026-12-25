@@ -465,3 +465,36 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
 .t-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; max-width: 30em; }
 .t-chips span { padding: 6px 15px; border-radius: 999px; background: rgba(255,255,255,.72); border: 1px solid var(--edge); font-size: clamp(13px, 1vw, 15px); font-weight: 600; color: var(--text); }
 @media (max-width: 860px) { .t-chips { display: none; } }
+
+/* ── نسخة 32: قسم التواصل في الشاشات القصيرة ──
+   عمود الكلام كان أطول من مكانه، فينزل العنوان ورقم الجوال تحت شريط «تواصل واحجز». كل ما قصرت الشاشة نضغطه لين يوقف فوق الشريط */
+@media (min-width: 861px) and (max-height: 660px) {
+  #title:has(.t-list) { top: 84px; bottom: 94px; }
+  #title:has(.t-list) h1.long { font-size: clamp(20px, 2vw, 28px); }
+  #title:has(.t-list) .sub { margin-top: 4px; font-size: 15px; }
+  #title:has(.t-list) .kicker { margin-bottom: 4px; }
+  #title:has(.t-list) .t-actions { margin-top: 12px; }
+}
+@media (min-width: 861px) and (max-height: 570px) {
+  #title:has(.t-list) :is(.kicker, .sub) { display: none !important; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #title:has(.t-list) :is(.kicker, .sub, .t-actions) { display: none !important; } /* زر الحجز موجود في الشريط العلوي */
+  #title:has(.t-list) h1.long { font-size: 20px; line-height: 1.5; }
+  .t-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; font-size: 13px; }
+  .t-list a { padding: 5px 10px; line-height: 1.6; justify-content: center; }
+  .t-list a:nth-child(-n+2) b { display: none; } /* الرقم والإيميل واضحين بدون عنوان */
+  .t-list a:nth-child(3) { grid-column: 1 / -1; justify-content: flex-start; }
+  .t-list a:nth-child(3) b { min-width: 0; flex: none; }
+  .cnum { white-space: nowrap; }
+  .t-list a.credit { grid-column: 1 / -1; font-size: 10px; line-height: 1.5; }
+}
+@media (max-height: 420px) and (orientation: landscape) { .t-list a.credit { display: none; } }
+/* الجوال بالعرض: الكلام والشريط في جنب، والأيقونات في الجنب الثاني */
+@media (max-width: 860px) and (max-height: 480px) and (orientation: landscape) {
+  #title:has(.t-list) { inset-inline: 16px auto; width: 46%; top: 66px; text-align: start; }
+  #title:has(.t-list) > * { margin-inline: 0; }
+  body:has(#title .t-list) #dock { inset-inline: 16px auto; width: 46%; padding: 0; bottom: calc(12px + var(--safe-b)); }
+  body:has(#title .t-list) .dots-row { width: 100%; }
+  body:has(#title .t-list) #rail { left: calc(100% - 16px - 23%); bottom: calc(12px + var(--safe-b) + 9px); }
+}

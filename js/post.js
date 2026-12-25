@@ -26,22 +26,32 @@ export function createPost(renderer, { samples = 4, strength = 0.16, threshold =
       s += texture2D(tex, vUv + px).rgb + texture2D(tex, vUv - px).rgb + texture2D(tex, vUv + vec2(px.x, -px.y)).rgb + texture2D(tex, vUv + vec2(-px.x, px.y)).rgb;
       gl_FragColor = vec4(s / 16.0, 1.0); }`, { tex: { value: null }, px: { value: new THREE.Vector2() } }, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
   // المرور الأخير: يجمع المشهد والتوهج، يعتّم الأطراف، يضيف حبيبات خفيفة، ثم يحوّل الألوان للشاشة
+  // الانتقال: تموّج خفيف للصورة كلها يوصل لذروته لحظة تبديل القسم (موجة دائرية، أو خط مسح، أو دوامة). الخلفية تبقى ظاهرة
   const fin = mat(`uniform sampler2D tScene; uniform sampler2D tBloom; uniform float uBloom; uniform float time; uniform vec3 uVig; uniform float uGrain; varying vec2 vUv;
-    void main(){ vec3 c = texture2D(tScene, vUv).rgb + texture2D(tBloom, vUv).rgb * uBloom;
+    uniform float uTr; uniform float uTrP; uniform float uTrK; uniform vec2 uTrO; uniform float uTrD; uniform float uAsp;
+    vec2 trUv(vec2 uv, out float glow){ glow = 0.0; if (uTr < 0.001) return uv;
+      vec2 q = (uv - uTrO) * vec2(uAsp, 1.0); float d = length(q);
+      if (uTrK < 0.5) { float r = uTrP * 1.7; float w = exp(-pow((d - r) * 7.0, 2.0)); uv -= (q / max(d, 0.0001)) / vec2(uAsp, 1.0) * w * 0.04 * uTr; glow = w; }
+      else if (uTrK < 1.5) { float x = mix(-0.2, 1.2, uTrD > 0.0 ? 1.0 - uTrP : uTrP); float w = exp(-pow((uv.x - x) * 9.0, 2.0)); uv.x += (uv.x - x) * w * 0.16 * uTr; uv.y += sin(uv.y * 46.0 + uTrP * 24.0) * 0.004 * w * uTr; glow = w; }
+      else { float f = 1.0 - smoothstep(0.0, 0.95, d); float a = uTr * 0.6 * f * uTrD; float cs = cos(a), sn = sin(a); q = mat2(cs, -sn, sn, cs) * q * (1.0 - 0.07 * uTr * f); uv = uTrO + q / vec2(uAsp, 1.0); glow = f * f * 0.5; }
+      return uv; }
+    void main(){ float tg; vec2 tu = trUv(vUv, tg); vec2 ch = (tu - uTrO) * (0.004 + 0.01 * tg) * uTr;
+      vec3 c = vec3(texture2D(tScene, tu + ch).r, texture2D(tScene, tu).g, texture2D(tScene, tu - ch).b) + texture2D(tBloom, vUv).rgb * uBloom;
+      c += vec3(0.25, 0.71, 0.70) * tg * 0.16 * uTr;
       vec2 d = vUv - 0.5; c *= mix(uVig, vec3(1.0), smoothstep(0.95, 0.3, length(d * vec2(1.0, 1.2))));
       float n = fract(sin(dot(gl_FragCoord.xy + time * 61.0, vec2(12.9898, 78.233))) * 43758.5453); c += (n - 0.5) * uGrain;
       gl_FragColor = vec4(max(c, 0.0), 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }`, { tScene: { value: null }, tBloom: { value: null }, uBloom: { value: strength }, time: { value: 0 }, uVig: { value: new THREE.Vector3(...vignette) }, uGrain: { value: grain } }, { toneMapped: true });
+    }`, { tScene: { value: null }, tBloom: { value: null }, uBloom: { value: strength }, time: { value: 0 }, uVig: { value: new THREE.Vector3(...vignette) }, uGrain: { value: grain }, uTr: { value: 0 }, uTrP: { value: 0 }, uTrK: { value: 0 }, uTrO: { value: new THREE.Vector2(0.5, 0.5) }, uTrD: { value: 1 }, uAsp: { value: 1 } }, { toneMapped: true });
 
   // قياس وقت كرت الشاشة الفعلي لكل فريم (لو المتصفح يدعمه)
   const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), pending = []; let cur = null;
   const api = {
     bloom, gpuMs: 0, hasTimer: !!ext, onSample: null,
-    get width() { return sw; }, get height() { return sh; }, get samples() { return samples; }, fin,
+    get width() { return sw; }, get height() { return sh; }, get samples() { return samples; }, fin, tr: fin.uniforms,
     setSize(w, h) {
-      w = Math.max(8, Math.round(w)); h = Math.max(8, Math.round(h)); if (w === sw && h === sh) return; sw = w; sh = h; sceneRT.setSize(w, h);
+      w = Math.max(8, Math.round(w)); h = Math.max(8, Math.round(h)); fin.uniforms.uAsp.value = w / h; if (w === sw && h === sh) return; sw = w; sh = h; sceneRT.setSize(w, h);
       levels = 0; for (let i = 0; i < L.length; i++) { const lw = w >> (i + 1), lh = h >> (i + 1); if (Math.min(lw, lh) < 6 && i > 1) break; L[i].setSize(Math.max(2, lw), Math.max(2, lh)); levels++; }
     },
     setSamples(n) { if (n === samples) return; samples = n; sceneRT.dispose(); sceneRT = rt(n, true); sceneRT.setSize(sw, sh); },
