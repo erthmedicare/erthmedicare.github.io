@@ -45,10 +45,12 @@ export default function createAbout(ctx) {
     leave() { active = false; sel = null; hover = null; items.forEach((it) => { it.label.style.display = 'none'; }); },
     update(dt, t, on) {
       inT += dt;
+      // الجوالات القصيرة: المجسمات تصغر والأسماء تبقى مقروءة، فنباعد الأعمدة لين ما يركب اسم على اسم
+      const sp = ctx.stagePx, ppu = Math.min((sp.b - sp.t) / st.view.fitH, (sp.r - sp.l) / st.view.fitW), gx = ctx.mobile() ? clamp(124 / (2.5 * ppu), 1, Math.max(1, ((sp.r - sp.l) / ppu - 2.4) / 4.6)) : 1;
       for (const it of items) {
         const isSel = it === sel, dim = sel && !isSel, a0 = clamp((inT - 0.15 - it.i * 0.09) / 0.7, 0, 1), pop = a0 <= 0 ? 0.001 : easeBack(a0);
         it.hot = damp(it.hot, it === hover || isSel ? 1 : 0, 7, dt); it.open = damp(it.open, isSel ? 1 : 0, 5, dt);
-        const g = it.g; g.position.set(it.base.x, it.base.y + Math.sin(t * 0.9 + it.i * 1.7) * 0.12, it.base.z + it.hot * 0.8);
+        const g = it.g; g.position.set(it.base.x * gx, it.base.y + Math.sin(t * 0.9 + it.i * 1.7) * 0.12, it.base.z + it.hot * 0.8);
         g.rotation.y = Math.sin(t * 0.7 + it.i * 1.3) * 0.3 * (1 - it.open); g.rotation.x = Math.sin(t * 0.5 + it.i * 0.8) * 0.07; g.scale.setScalar(cs * (1 + it.hot * 0.22) * (dim ? 0.82 : 1) * pop);
         setCrystalOpen(g, it.open); g.userData.mat.opacity = damp(g.userData.mat.opacity, dim ? 0.28 : 1, 6, dt);
         if (on && active) {

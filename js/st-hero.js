@@ -97,10 +97,17 @@ export default function createHero(ctx) {
       gems.forEach((g, i) => { const a = g.userData.a + t * 0.3; g.position.set(Math.cos(a) * (halfW + 0.55), BASE + HGT * 0.72 + Math.sin(t * 0.8 + i * 2) * 0.25 - i * 0.9, Math.sin(a) * (halfW + 0.55)); g.rotation.y = Math.sin(t * 0.8 + i * 2) * 0.55; });
       if (on && active) {
         const gx = group.position.x, gy = group.position.y;
+        // الشاشات القصيرة: لو العمود قصير نباعد الأسماء عن بعض بمسافة ثابتة عشان ما تركب
+        let gapY = 0, topY = 0;
+        {
+          const yOf = (l) => { world.set(gx - halfW - 0.45, gy + l.ly, 0); return ctx.project(world, scr).y; }, n = labels.length - 1, a = yOf(labels[0]), b = yOf(labels[n]);
+          const min = (labels[0].bh || 29) + 2, lo = ctx.stagePx.t + min / 2, hi = Math.max(ctx.stagePx.b, innerHeight - 92) - min / 2;
+          if ((b - a) / n < min) { gapY = Math.min(min, (hi - lo) / n); topY = clamp((a + b) / 2 - gapY * n / 2, lo, hi - gapY * n); }
+        }
         labels.forEach((l, gi) => {
           const show = clamp((clockT - T.labels - gi * 0.09) / 0.6, 0, 1);
-          world.set(gx - halfW - 0.45, gy + l.ly, 0); const p = ctx.project(world, scr); world.set(gx - 0.3, gy + l.y, 0); const q = ctx.project(world, scr2);
-          if (!l.bw) l.bw = l.el.offsetWidth || 120; // العرض ينقاس مرة وحدة، مو كل فريم
+          world.set(gx - halfW - 0.45, gy + l.ly, 0); const p = ctx.project(world, scr); if (gapY) p.y = topY + gapY * gi; world.set(gx - 0.3, gy + l.y, 0); const q = ctx.project(world, scr2);
+          if (!l.bw) { l.bw = l.el.offsetWidth || 120; l.bh = l.el.offsetHeight; } // العرض ينقاس مرة وحدة، مو كل فريم
           const lx = Math.max(p.x, l.bw + 6); // ما يطلع الاسم برا الشاشة
           setT(l.el, `translate(${lx.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-100%, -50%)`);
           const op = p.behind ? 0 : Math.round(show * 50) / 50; if (op !== l.op) { l.op = op; l.el.style.opacity = op; l.el.style.pointerEvents = show > 0.9 ? '' : 'none'; }

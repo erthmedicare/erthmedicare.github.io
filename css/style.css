@@ -39,13 +39,14 @@ a { color: inherit; text-decoration: none; }
 @keyframes breathe { 50% { transform: scale(1.04); filter: drop-shadow(0 0 22px rgba(64,182,178,.45)); } }
 
 /* ── الانتقال بين الأقسام: الفقرة تطير في المشهد نفسه، وهنا رقم القسم واسمه فقط ── */
-#fxText { position: fixed; left: 0; top: 0; width: calc(var(--stage-cx, 50vw) * 2); height: calc(var(--stage-cy, 50vh) * 2); z-index: 50; pointer-events: none; display: grid; place-content: center; justify-items: center; gap: 2px; padding-top: 36vh; opacity: 0; will-change: opacity, transform; }
+#fxText { position: fixed; left: 0; top: 0; width: calc(var(--fx-cx, 50vw) * 2); height: calc(var(--fx-cy, 50vh) * 2); z-index: 50; pointer-events: none; display: grid; place-content: center; justify-items: center; gap: 2px; padding-top: var(--fx-pad, 36vh); opacity: 0; will-change: opacity, transform; }
 .wipe-num { display: flex; align-items: baseline; gap: 10px; direction: ltr; font-weight: 900; font-size: clamp(40px, 5vw, 72px); line-height: 1.05; color: transparent; -webkit-text-stroke: 1.5px var(--teal-2); }
 .wipe-num i { font-style: normal; font-size: .26em; font-weight: 500; color: var(--muted); -webkit-text-stroke: 0; }
 .wipe-name { font-size: clamp(18px, 2vw, 28px); font-weight: 800; line-height: 1.5; color: var(--text); text-shadow: 0 0 22px #fff, 0 0 6px #fff; }
 body.fx-on :is(#title, #hotspots, #stationTools, #tip, #leader) { opacity: 0 !important; pointer-events: none !important; transition: opacity .22s ease; }
 body.fx-on #title * { pointer-events: none !important; }
-body.fx-in :is(#hotspots, #leader) { opacity: 0 !important; pointer-events: none !important; }
+body.fx-in :is(#hotspots, #leader, #stationTools) { opacity: 0 !important; pointer-events: none !important; }
+.cnum { white-space: nowrap; }
 #hotspots { transition: opacity .35s ease; }
 
 /* ── الشريط العلوي ── */
@@ -322,40 +323,36 @@ body.panel-open #panelBody > * { opacity: 1; transform: none; transition: opacit
 }
 
 /* ── الجوال ── */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
   .brand img { height: 44px; }
   .brand small { display: none; }
-  .brand b { font-size: 14.5px; max-width: 7.5em; line-height: 1.35; }
+  .brand b { max-width: 7.5em; line-height: 1.35; }
   #top { padding: 12px 14px; }
-  .btn { min-height: 46px; padding: 0 18px; font-size: 15px; border-radius: 14px; }
+  .btn { min-height: 46px; padding: 0 18px; border-radius: 14px; }
   .btn.icon { width: 46px; }
   #title { top: 78px; bottom: auto; inset-inline: 16px; width: auto; display: block; text-align: center; }
   #title > * { margin-inline: auto; }
-  .kicker { font-size: 14px; margin-bottom: 6px; }
+  .kicker { margin-bottom: 6px; }
   #title h1 { font-size: clamp(27px, 7.6vw, 40px); line-height: 1.4; }
   .t-slogan { display: none; }
-  #title .sub { font-size: 15px; margin: 4px auto 0; line-height: 1.7; }
+  #title .sub { margin: 4px auto 0; line-height: 1.7; }
   .t-actions { justify-content: center; margin-top: 12px; gap: 8px; }
   .t-list { display: none; }
   #rail { display: none; }
-  #hint { position: fixed; inset-inline: 12px; bottom: calc(84px + var(--safe-b)); width: auto; margin: 0; padding: 0; border: 0; justify-content: center; text-align: center; font-size: 12.5px; line-height: 1.6; }
+  #hint { position: fixed; inset-inline: 12px; bottom: calc(84px + var(--safe-b)); width: auto; margin: 0; padding: 0; border: 0; justify-content: center; text-align: center; line-height: 1.6; }
   #hint::before { display: none; }
   #dock { inset-inline: 0; width: auto; justify-items: center; padding: 0 16px; }
   #counter { min-width: 0; flex: 1; gap: 8px; }
-  #cName { font-size: 14px; }
-  #counter b { font-size: 19px; }
   .dots-row { width: min(100%, 380px); }
   .arrow { width: 44px; height: 44px; flex: none; }
   #stationTools { left: 50%; bottom: calc(84px + var(--safe-b)); }
   .seg { max-width: calc(100vw - 12px); }
-  .seg button { padding: 0 9px; font-size: 12.5px; min-height: 42px; }
-  .seg .who { min-width: 132px; padding: 2px 6px; }
-  .seg .who b { font-size: 13px; }
-  .seg .who small { font-size: 10.5px; }
-  .hs.sec b { font-size: 13.5px; padding: 6px 11px; }
+  .seg button { padding: 0 6px; min-height: 46px; }
+  .seg .who { min-width: 150px; padding: 2px 4px; }
+  .hs.sec b { padding: 4px 11px; }
   body.has-tools #hint { display: none; }
-  .hs b { font-size: 13px; padding: 5px 10px; }
-  .hs.tag b { font-size: 12px; padding: 4px 9px; }
+  .hs b { padding: 5px 10px; }
+  .hs.tag b { padding: 3px 9px; }
   #panel { top: auto; inset-inline: 0; bottom: 0; width: auto; height: 66vh; }
   .panel-in { border-radius: 28px 28px 0 0; transform: translateY(60px); clip-path: none; }
   [dir=rtl] .panel-in { transform: translateY(60px); }
@@ -434,7 +431,7 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
 .kicker:empty { display: none; }
 #hint { display: none !important; }
 /* كروت القوائم داخل اللوحات على الجوال: الرقم في عمود، والعنوان وتفصيله تحت بعض في العمود الثاني (كان التفصيل ينزل تحت الرقم ويخرّب الكرت) */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
   .p-list li { grid-template-columns: auto minmax(0, 1fr); }
   .p-list li small { grid-column: 2; margin-top: 0; }
   #panel .close { background: #fff; box-shadow: 0 4px 14px rgba(var(--shadow), .14); }
@@ -443,12 +440,12 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
 
 /* العنوان الصغير لما يكون بدون كلام: تبقى الأيقونة لحالها */
 .kicker { min-height: 12px; }
-@media (max-width: 860px) { #menu button { font-size: 20px; gap: 14px; padding: 7px 12px; } #menu ol { gap: 2px; } }
+@media (max-width: 860px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) { #menu button { font-size: 20px; gap: 14px; padding: 7px 12px; } #menu ol { gap: 2px; } }
 
 /* ── نسخة 25: العمود الصغير على جنب الشاشة. فقرة الانتقال تركب في خانة القسم وتنوّرها ── */
 #dots button.on i { animation: vseat .6s .78s var(--ease) both; }
 @keyframes vseat { 0% { transform: scale(.5); background: rgba(73,83,161,.24); } 55% { transform: scale(1.45); background: var(--teal); } 100% { transform: scale(1); background: var(--purple); } }
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
   /* على الجوال العمود الصغير أفقي داخل كبسولة التنقل السفلية (تحت اسم القسم): مكان محجوز أصلاً للتنقل، فما يجي على المجسمات ولا على الأسماء */
   #rail { display: block; inset-inline-end: auto; left: 50%; top: auto; bottom: calc(22px + var(--safe-b) + 9px); transform: translateX(-50%); pointer-events: none; }
   #dots { display: flex; gap: 5px; direction: rtl; align-items: center; }
@@ -464,37 +461,93 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
 /* ── نسخة 28: كلمات قصيرة تحت وصف القسم على الشاشات الكبيرة، تعبّي عمود الكلام بدون حشو ── */
 .t-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; max-width: 30em; }
 .t-chips span { padding: 6px 15px; border-radius: 999px; background: rgba(255,255,255,.72); border: 1px solid var(--edge); font-size: clamp(13px, 1vw, 15px); font-weight: 600; color: var(--text); }
-@media (max-width: 860px) { .t-chips { display: none; } }
+@media (max-width: 860px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) { .t-chips { display: none; } }
 
 /* ── نسخة 32: قسم التواصل في الشاشات القصيرة ──
    عمود الكلام كان أطول من مكانه، فينزل العنوان ورقم الجوال تحت شريط «تواصل واحجز». كل ما قصرت الشاشة نضغطه لين يوقف فوق الشريط */
-@media (min-width: 861px) and (max-height: 660px) {
+@media (min-width: 861px) and (min-height: 481px) and (max-height: 660px) {
   #title:has(.t-list) { top: 84px; bottom: 94px; }
   #title:has(.t-list) h1.long { font-size: clamp(20px, 2vw, 28px); }
   #title:has(.t-list) .sub { margin-top: 4px; font-size: 15px; }
   #title:has(.t-list) .kicker { margin-bottom: 4px; }
   #title:has(.t-list) .t-actions { margin-top: 12px; }
 }
-@media (min-width: 861px) and (max-height: 570px) {
+@media (min-width: 861px) and (min-height: 481px) and (max-height: 570px) {
   #title:has(.t-list) :is(.kicker, .sub) { display: none !important; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   #title:has(.t-list) :is(.kicker, .sub, .t-actions) { display: none !important; } /* زر الحجز موجود في الشريط العلوي */
   #title:has(.t-list) h1.long { font-size: 20px; line-height: 1.5; }
-  .t-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; font-size: 13px; }
+  .t-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; font-size: 14px; }
   .t-list a { padding: 5px 10px; line-height: 1.6; justify-content: center; }
   .t-list a:nth-child(-n+2) b { display: none; } /* الرقم والإيميل واضحين بدون عنوان */
   .t-list a:nth-child(3) { grid-column: 1 / -1; justify-content: flex-start; }
   .t-list a:nth-child(3) b { min-width: 0; flex: none; }
   .cnum { white-space: nowrap; }
-  .t-list a.credit { grid-column: 1 / -1; font-size: 10px; line-height: 1.5; }
+  .t-list a.credit { grid-column: 1 / -1; font-size: 11px; line-height: 1.5; }
 }
 @media (max-height: 420px) and (orientation: landscape) { .t-list a.credit { display: none; } }
-/* الجوال بالعرض: الكلام والشريط في جنب، والأيقونات في الجنب الثاني */
-@media (max-width: 860px) and (max-height: 480px) and (orientation: landscape) {
-  #title:has(.t-list) { inset-inline: 16px auto; width: 46%; top: 66px; text-align: start; }
-  #title:has(.t-list) > * { margin-inline: 0; }
-  body:has(#title .t-list) #dock { inset-inline: 16px auto; width: 46%; padding: 0; bottom: calc(12px + var(--safe-b)); }
-  body:has(#title .t-list) .dots-row { width: 100%; }
-  body:has(#title .t-list) #rail { left: calc(100% - 16px - 23%); bottom: calc(12px + var(--safe-b) + 9px); }
+/* الجوال بالعرض: الكلام والشريط في جنب، والمجسمات وأزرارها في الجنب الثاني */
+@media (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
+  #title { inset-inline: 16px auto; width: 46%; top: 66px; text-align: start; }
+  #title > * { margin-inline: 0 !important; }
+  #title h1, #title h1.long { font-size: 24px; }
+  .t-actions { justify-content: flex-start; }
+  #dock { inset-inline: 16px auto; width: 46%; padding: 0; bottom: calc(12px + var(--safe-b)); }
+  .dots-row { width: 100%; }
+  #rail { left: calc(100% - 16px - 23%); bottom: calc(12px + var(--safe-b) + 9px); }
+  #stationTools { left: var(--stage-cx); bottom: calc(12px + var(--safe-b)); width: max-content; max-width: 50vw; }
+  .seg { max-width: 50vw; }
+  #counter { padding: 0; gap: 6px; }
+  .dots-row { gap: 6px; }
+  .seg button { white-space: normal; line-height: 1.3; min-width: 0; }
 }
+
+/* ── نسخة 33: شريط تحميل الجسم (لين تنزل مجسماته) ── */
+.seg.wait { position: relative; align-items: center; justify-content: center; gap: 10px; min-height: 52px; min-width: 230px; padding: 5px 18px; overflow: hidden; font-size: 16px; color: var(--text); }
+.seg.wait b { font-weight: 800; color: var(--teal-2); min-width: 2.6em; }
+.seg.wait i { position: absolute; inset: auto 0 0 0; height: 4px; background: linear-gradient(90deg, var(--purple), var(--teal)); transform: scaleX(0); transform-origin: right; transition: transform .25s ease; }
+
+/* ── نسخة 33: مقاسات كلام الجوال. ثلاث مقاسات بس بدل 15: 14 للأسماء والتوضيحات، 16 للكلام والأزرار، 18 للعناوين الصغيرة. ما في كلام أصغر من 14 ── */
+@media (max-width: 860px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
+  :root { --t-s: 14px; --t-m: 16px; --t-l: 18px; }
+  .brand b, .kicker, .kicker em, #hint, .seg button, .seg .who b, .seg .who small, .hs b, .hs.tag b, .hs.sec b, .hs.crystal b, #counter i, #tip small, .p-tag, .p-note, .p-list li::before, .p-list li small, .p-apply small, .p-service h3 em, .m-card small, .m-form label small { font-size: var(--t-s); }
+  .btn, #title .sub, #cName, .p-text, .p-h, .p-list li, .p-list.care li::before, .p-chips span, .p-chips button, .p-steps span, .p-values span, .p-apply b, .p-alert, .p-service p, .m-sub, .m-card b, .m-form label, .m-form input, .m-form textarea, .m-form select, .m-msg, .m-actions .btn { font-size: var(--t-m); }
+  #counter b, #tip b, .p-lead, .p-quote, .p-cta .btn, .p-service h3, .p-values b { font-size: var(--t-l); }
+  .hs.sec b em { font-size: 1em; }
+  .hs.tag b { white-space: normal; max-width: 112px; line-height: 1.4; text-align: center; text-wrap: balance; } /* الاسم الطويل على سطرين بدل ما يركب على الجسم */
+  .cnum { white-space: nowrap; }
+}
+@media (max-width: 384px) { /* جوالات صغيرة: نفس الكلام بمسافات أضيق، ولو ما كفّى ينزل سطر ثاني بدل ما ينقص */
+  .seg { padding: 4px; gap: 0; }
+  #stationTools { width: max-content; max-width: calc(100vw - 12px); }
+  .seg button { padding: 0 4px; white-space: normal; line-height: 1.3; }
+  .seg:has(.who) button:not(.who) { flex: none; white-space: nowrap; padding: 0 8px; }
+  .seg .who { min-width: 0; flex: 1 1 auto; }
+  #counter { padding: 0; gap: 6px; }
+  .dots-row { gap: 6px; }
+}
+/* الشاشات القصيرة: ui.fitTitle تقيس المساحة وتضيف الدرجة اللي تكفي بس */
+@media (max-width: 860px), (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) {
+  #title.fit1 { top: 72px; }
+  #title.fit1 h1, #title.fit1 h1.long { font-size: 24px; }
+  #title.fit1 .kicker { margin-bottom: 0; }
+  #title.fit1 .sub { margin-top: 2px; line-height: 1.5; }
+  #title.fit1 .t-actions { margin-top: 8px; }
+  #title.fit2 .kicker, #title.fit3 .sub { display: none !important; }
+  .xc-txt small, .xc-txt em { font-size: 17.5px; }
+  .xc-area { font-size: 17.5px; }
+  .pc-txt small { font-size: 22px; }
+  /* الكروت لما تصغر: الاسم والمنطقة بس وبخط أكبر، والباقي مكتوب في الشريط تحتها */
+  body.short .xc-txt small, body.short .xc-txt em, body.short .xc-area, body.short .pc-txt small { display: none; }
+  body.short .xc-txt b { font-size: 36px; line-height: 1.35; }
+  body.short .pc-img { height: 62%; }
+  body.short .pc-txt { padding: 2px 14px; }
+  body.short .pc-txt b { font-size: 42px; line-height: 1.28; }
+  /* رقم القسم واسمه وقت الانتقال: في مكان العنوان بالضبط، يظهر والعنوان مخفي ويختفي قبل ما يرجع، فما يجي على المجسمات ولا على الأزرار */
+  #fxText { left: 16px; right: 16px; width: auto; top: 80px; height: auto; padding: 0; }
+}
+@media (max-width: 1000px) and (max-height: 480px) and (orientation: landscape) { #fxText { left: auto; width: 46%; top: 96px; } }
+@media (max-width: 760px) and (max-height: 480px) and (orientation: landscape) { #cOf { display: none; } #cName { font-size: var(--t-s); } .t-actions { gap: 6px; } .t-actions .btn { padding: 0 12px; } }
+@media (max-width: 340px) { #cOf { display: none; } #cName { font-size: var(--t-s); } .top-actions .btn.primary { padding: 0 12px; white-space: nowrap; } .brand img { display: none; } .t-actions { gap: 6px; } .t-actions .btn { padding: 0 10px; } }
+@media (max-width: 860px) and (max-height: 640px) and (orientation: portrait) { #panel { height: 72vh; } #panelBody { padding-top: 24px; } #panelBody .p-title { font-size: 22px; line-height: 1.45; } } /* اللوحة في الشاشة القصيرة: العنوان ما ياخذ المساحة كلها */

@@ -70,6 +70,33 @@ function boneMaterial(emissive, hotU) {
 }
 const TENDON = /tendon|linea-alba|aponeurosis/;
 
+// كلام وأزرار قسم الجسم: نفسها وهو ينزل وبعد ما يوصل
+const bodyTitle = (ctx) => (acts) => {
+  const { ui } = ctx;
+  acts.before(ui.chips('mission'));
+  acts.append(ui.button('خدماتنا العلاجية', 'primary', () => ui.openPanel(ui.serviceNodes((id) => ctx.station('body').select(id)))), ui.button('احجز تقييمك', 'line', () => ui.openBooking()));
+};
+
+// قسم الجسم لين تنزل مجسماته: العمود الفقري (موجود من البداية) على نفس المنصة وفي نفس مكانه بالضبط، ونسبة التحميل تحته
+export function createBodyWait(ctx, retry) {
+  const { ui } = ctx, group = new THREE.Group(), body = new THREE.Group(); body.position.y = 2.12; group.add(body, podium(1.6));
+  const src = ctx.assets.spine; src.updateMatrixWorld(true); const list = []; src.traverse((o) => { if (o.isMesh) list.push(o); });
+  const spine = new THREE.Mesh(mergeMeshes(list, new THREE.Matrix4(), false), new THREE.MeshStandardMaterial({ color: 0xd6ccb8, roughness: 0.46, metalness: 0, envMapIntensity: 0.75 })); spine.castShadow = spine.receiveShadow = true; body.add(spine);
+  const pill = ui.el('div', 'seg glass wait'), msg = ui.el('span', '', 'نجهّز لك الجسم'), pct = ui.el('b', ''), bar = ui.el('i'); pct.dir = 'ltr'; pill.append(msg, pct, bar);
+  const again = ui.el('button', '', 'ما اكتمل التحميل، اضغط للمحاولة'); again.onclick = () => retry(); again.style.display = 'none'; pill.append(again);
+  const d = () => !ctx.mobile(), view = { look: [0, 2.14, 0], dir: [0, 0.03, 1], fitW: 4.3, fitH: 4.5 };
+  const st = {
+    id: 'body', stub: true, group, pickables: [], view, tools: pill, toolsAnchor: [0, -0.1, 2.05], picked: null,
+    resize() { view.fitH = d() ? 5.2 : 4.5; view.look[1] = d() ? 1.9 : 2.14; },
+    progress(p) { const bad = p < 0; msg.style.display = pct.style.display = bar.style.display = bad ? 'none' : ''; again.style.display = bad ? '' : 'none'; if (!bad) { const t = `${Math.round(p * 100)}%`; if (pct.textContent !== t) { pct.textContent = t; bar.style.transform = `scaleX(${p.toFixed(3)})`; } } },
+    select(id) { st.picked = id; ui.closePanel(); }, // اختار منطقة قبل ما يوصل الجسم: تنفتح له أول ما يوصل
+    hold() { const own = (m) => { if (m.isShaderMaterial) return m; const c = m.clone(); c.userData.noMorph = true; return c; }; group.traverse((o) => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material); }); }, // يبقى ظاهر والجسم يتركب حوله
+    update(dt, t) { body.rotation.y = Math.sin(t * 0.4) * 0.03; },
+    titleExtra: bodyTitle(ctx),
+  };
+  st.resize(); return st;
+}
+
 export default function createBody(ctx) {
   const { ui } = ctx, { P } = ui;
   const group = new THREE.Group(), body = new THREE.Group(); group.add(body); body.position.y = 2.12;
@@ -135,8 +162,9 @@ export default function createBody(ctx) {
   // توزيع الأسماء في العمود بمسافة ثابتة بينها، من غير ما تطلع برا المسرح
   function spread(list, gap, top, bottom) {
     list.sort((a, b) => a.ay - b.ay); const n = list.length; if (!n) return;
-    for (let i = 0; i < n; i++) list[i].ty = i ? Math.max(list[i].ay, list[i - 1].ty + gap) : Math.max(top, list[i].ay);
-    if (list[n - 1].ty > bottom) { list[n - 1].ty = bottom; for (let i = n - 2; i >= 0; i--) list[i].ty = Math.min(list[i].ty, list[i + 1].ty - gap); }
+    const g = (a, b) => Math.max(gap, ((a.bh || 0) + (b.bh || 0)) / 2 + 3); // الاسم الطويل على سطرين ياخذ مكان أكبر
+    for (let i = 0; i < n; i++) list[i].ty = i ? Math.max(list[i].ay, list[i - 1].ty + g(list[i - 1], list[i])) : Math.max(top, list[i].ay);
+    if (list[n - 1].ty > bottom) { list[n - 1].ty = bottom; for (let i = n - 2; i >= 0; i--) list[i].ty = Math.min(list[i].ty, list[i + 1].ty - g(list[i], list[i + 1])); }
   }
   function build() {
     group.updateMatrixWorld(true); inv.copy(body.matrixWorld).invert();
@@ -292,7 +320,7 @@ export default function createBody(ctx) {
         const gap = small ? 30 : 42; spread(L, gap, sp.t + 26, sp.b - 22); spread(R, gap, sp.t + 26, sp.b - 22);
         for (const h of hsEls) {
           if (h.r.group !== mode) continue;
-          if (!h.bw) h.bw = h.el.offsetWidth || 110; // العرض ينقاس مرة وحدة، مو كل فريم
+          if (!h.bw) { h.bw = h.el.offsetWidth || 110; h.bh = small ? h.el.offsetHeight : 0; } // العرض ينقاس مرة وحدة، مو كل فريم
           let tx = h.right ? cxp + half : cxp - half; tx = h.right ? Math.min(tx, vw - h.bw - 6) : Math.max(tx, h.bw + 6);
           h.x = h.x === undefined ? tx : damp(h.x, tx, 12, dt); h.y = h.y === undefined ? h.ty : damp(h.y, h.ty, 12, dt);
           const lx = Math.round(h.x * 2) / 2, ly = Math.round(h.y * 2) / 2;
@@ -306,10 +334,7 @@ export default function createBody(ctx) {
         }
       }
     },
-    titleExtra(acts) {
-      acts.before(ui.chips('mission'));
-      acts.append(ui.button('خدماتنا العلاجية', 'primary', () => ui.openPanel(ui.serviceNodes((id) => st.select(id)))), ui.button('احجز تقييمك', 'line', () => ui.openBooking()));
-    },
+    titleExtra: bodyTitle(ctx),
   };
   if (ctx.assets.skin) { try { buildSkin(ctx.assets.skin); } catch (e) { console.warn('skin', e); } }
   build(); setGroup(mode, true);

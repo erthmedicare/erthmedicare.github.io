@@ -21,7 +21,7 @@ export function init(navApi) {
     const d = el('li'); const db = el('button', '', `<i></i><span><em>${pad(i + 1)}</em>${esc(s.nav)}</span>`); db.setAttribute('aria-label', s.nav); db.onclick = () => nav.go(i); d.append(db); $('#dots').append(d);
   });
   $('#cOf').textContent = $('#wipeOf').textContent = '/ ' + pad(STATIONS.length);
-  $('#menuBtn').onclick = () => toggleMenu();
+  $('#menuBtn').onclick = () => { toggleMenu(); if (state.menuOpen) nav.near && nav.near(); }; // فتح القائمة يعني ممكن ينط لأي قسم: نبدأ ننزّل الجسم
   $('#prevBtn').onclick = () => nav.prev();
   $('#nextBtn').onclick = () => nav.next();
   $('#bookBtn').onclick = () => openBooking();
@@ -42,20 +42,35 @@ export function setStation(i, extra) {
   document.querySelectorAll('#menuList button').forEach((b, k) => b.classList.toggle('on', k === i));
   $('#prevBtn').disabled = i === 0; $('#nextBtn').disabled = i === STATIONS.length - 1;
   title.classList.add('swap'); clearTimeout(titleTimer);
-  titleTimer = setTimeout(() => {
+  const write = () => {
     $('#tKicker').textContent = s.kicker; $('#tTitle').textContent = s.title; $('#tTitle').classList.toggle('long', s.title.length > 24); $('#tSub').textContent = s.sub; $('#tSub').style.display = s.sub ? '' : 'none';
     const acts = $('#tActions'); acts.innerHTML = ''; title.querySelectorAll('.t-list, .t-slogan, .t-chips').forEach((n) => n.remove());
     if (extra) extra(acts, title);
     $('#hint').textContent = matchMedia('(pointer: coarse)').matches && s.touch ? s.touch : s.hint;
-    title.classList.remove('swap'); stageDirty();
-  }, 120);
+    stageDirty(); fitTitle(i);
+  };
+  // وقت الانتقال الكلام مخفي أصلاً: نكتبه فوراً عشان المجسمات تاخذ مساحتها الصح من أول لحظة، ويظهر لما ينتهي رقم القسم (fxOn)
+  if (body.classList.contains('fx-on')) write(); else titleTimer = setTimeout(() => { write(); title.classList.remove('swap'); }, 120);
   stageDirty();
   history.replaceState(null, '', '#' + s.id);
 }
 // فتح رابط خارجي بطريقة تشتغل في كل المتصفحات
 export function openLink(url) { const a = document.createElement('a'); a.href = url; if (/^https?:/.test(url)) { a.target = '_blank'; a.rel = 'noopener'; } document.body.append(a); a.click(); a.remove(); }
 export function button(label, cls, fn) { const b = el('button', 'btn ' + cls, esc(label)); b.onclick = fn; return b; }
-export function setTools(node) { const t = $('#stationTools'); t.innerHTML = ''; if (node) t.append(node); body.classList.toggle('has-tools', !!node); stageDirty(); }
+export function setTools(node) { const t = $('#stationTools'); t.innerHTML = ''; if (node) t.append(node); body.classList.toggle('has-tools', !!node); stageDirty(); fitTitle(); }
+
+// ── عمود الكلام على الجوال لازم يترك للمجسمات مساحة كافية مهما كانت الشاشة قصيرة. نقيس، ولو ما كفّت نصغّره درجة درجة:
+// 1 عنوان أصغر ومسافات أضيق، 2 بدون الكلمة الصغيرة فوق العنوان، 3 بدون سطر الوصف. الأزرار والعنوان ما ينشالوا أبداً ──
+const FIT = ['fit1', 'fit2', 'fit3'], NEED = { 0: 252, 2: 212, 8: 226 }; let fitI = 0;
+export const isPhone = () => innerWidth <= 860 || innerWidth <= 1000 && innerHeight <= 480; // نفس شرط الستايل: الجوالات الكبيرة بالعرض تاخذ شكل الجوال
+const sideWays = () => isPhone() && innerWidth > innerHeight && innerHeight <= 480; // الجوال بالعرض: الكلام في جنب والمجسمات في الجنب الثاني
+export function fitTitle(i = fitI) {
+  fitI = i; const c = title.classList, H = innerHeight; c.remove(...FIT); body.classList.remove('short'); if (!isPhone()) return;
+  const side = sideWays(), low = side ? H - 78 : H - (body.classList.contains('has-tools') ? 150 : 118) - 8 - Math.max(NEED[i] || 200, H * 0.36);
+  for (const f of FIT) { if (title.offsetTop + title.offsetHeight <= low) break; c.add(f); }
+  const room = side ? H - 76 : H - (body.classList.contains('has-tools') ? 150 : 118) - 8 - title.offsetTop - title.offsetHeight; body.classList.toggle('short', side || room < 320);
+}
+addEventListener('resize', () => fitTitle()); document.fonts && document.fonts.ready.then(() => fitTitle()).catch(() => {});
 
 // أزرار القسم على الشاشات الكبيرة: مكانها تحت حافة المنصة (y بالبكسل)، أو null لترجع لمكانها الثابت
 let toolsY = null;
@@ -64,8 +79,12 @@ export function toolsTop(y) { const t = $('#stationTools'); if (y == null) { if 
 export function chips(kind) { const a = ABOUT.find((x) => x.id === kind) || {}, arr = a.values ? a.values.map((v) => v[0]) : a.steps || []; return el('div', 't-chips', arr.map((x) => `<span>${esc(x)}</span>`).join('')); }
 
 // ── رقم القسم واسمه أثناء الانتقال ──
-export function setFxLabel(i) { $('#wipeNum').textContent = pad(i + 1); $('#wipeName').textContent = STATIONS[i].nav; }
-export const fxOn = (v) => body.classList.toggle('fx-on', v);
+export function setFxLabel(i) { $('#wipeNum').textContent = pad(i + 1); $('#wipeName').textContent = STATIONS[i].nav;
+  // مكان الرقم والاسم على الشاشات الكبيرة: تحت الفقرة وفوق شريط الأزرار دايماً، ويثبت طول الانتقال. على الجوال مكانه مكان العنوان (في الستايل)
+  const ds = document.documentElement.style, H = innerHeight, low = H - 104;
+  ds.setProperty('--fx-cx', stageCx + 'px'); ds.setProperty('--fx-cy', stageCy + 'px'); ds.setProperty('--fx-pad', Math.max(0, 2 * Math.min(H * 0.18, low - 50 - stageCy)) + 'px');
+}
+export function fxOn(v) { if (body.classList.contains('fx-on') === v) return; body.classList.toggle('fx-on', v); if (!v) { clearTimeout(titleTimer); titleTimer = setTimeout(() => title.classList.remove('swap'), 40); } }
 export const fxIn = (v) => body.classList.toggle('fx-in', v); // القسم الجديد لسه يدخل: الأسماء فوق المجسمات تنتظر
 
 // ── المسرح: المساحة المخصصة للمجسمات بالبكسل. عمود الكلام واللوحة برّاها، فما يتراكبوا أبداً ──
@@ -85,9 +104,9 @@ export function stageRect(mobile, hasTools) {
   const W = innerWidth, H = innerHeight; let r;
   if (mobile) {
     const tb = title.getBoundingClientRect();
-    // الجوال بالعرض في قسم التواصل: الكلام في جنب والأيقونات في الجنب الثاني (كانت تركب على بعض)
-    const side = !state.panelOpen && W > H && H <= 480 && title.querySelector('.t-list');
-    r = side ? { l: 8, r: Math.max(200, tb.left - 12), t: 64, b: H - 12 } : state.panelOpen ? { l: 0, r: W, t: 62, b: H * 0.335 } : { l: 6, r: W - 6, t: Math.min(tb.bottom + 8, H * 0.42), b: H - (hasTools ? 150 : 118) };
+    // الجوال بالعرض: الكلام في جنب والمجسمات في الجنب الثاني (كانت تركب على بعض)
+    const side = !state.panelOpen && sideWays(), b = H - (hasTools ? 150 : 118);
+    r = side ? { l: 8, r: Math.max(200, tb.left - 12), t: 64, b: H - (hasTools ? 74 : 12) } : state.panelOpen ? { l: 0, r: W, t: 62, b: H * (H <= 640 && H > W ? 0.275 : 0.335) } : { l: 6, r: W - 6, t: Math.min(tb.bottom + 8, b - 130), b };
   } else {
     const edge = (state.panelOpen ? panel : title).getBoundingClientRect().left;
     r = { l: 92, r: Math.max(360, edge - 34), t: 92, b: H - (hasTools ? 104 : 34) }; // l: مسافة تكفي العمود الصغير اللي على الحافة، عشان المجسمات ما تجي عليه

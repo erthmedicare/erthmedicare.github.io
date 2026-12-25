@@ -41,22 +41,27 @@ export default function createContact(ctx) {
     const tok = new THREE.Mesh(geo, mat), holder = new THREE.Group(); holder.add(tok);
     const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.74), new THREE.MeshBasicMaterial({ map: glyphTexture(ch.id), transparent: true, depthWrite: false, color: hdr(0xffffff, 1.25), toneMapped: false })); gl.position.z = 0.176; tok.add(gl);
     const lb = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.375), new THREE.MeshBasicMaterial({ map: textTexture(ch.label, { size: 70, w: 512, h: 128 }), transparent: true, depthWrite: false })); lb.position.y = -0.95; holder.add(lb);
-    const it = { ch, i, holder, tok, mat, base: new THREE.Vector3(), k: 0 }; tok.userData.pick = it; gl.userData.pick = it; pickables.push(tok); group.add(holder); items.push(it);
+    const it = { ch, i, holder, tok, mat, lb, base: new THREE.Vector3(), k: 0 }; tok.userData.pick = it; gl.userData.pick = it; pickables.push(tok); group.add(holder); items.push(it);
   });
-  let hover = null;
+  let hover = null, short = false; const stageH = () => ctx.stagePx.b - ctx.stagePx.t;
   function layout() {
-    const m = ctx.mobile();
-    if (m) { pod.scale.setScalar(1); items.forEach((it, i) => it.base.set((i % 3 - 1) * 1.75, 3.35 - Math.floor(i / 3) * 2.0, 0.6)); logo.position.set(0, 6.05, -0.4); logo.scale.setScalar(0.92); st.view = { look: [0, 3.95, 0], dir: [0, 0.03, 1], fitW: 5.6, fitH: 8.0 }; }
+    const m = ctx.mobile(); short = m && stageH() > 1 && stageH() < 320; logo.visible = !short; gems.forEach((g) => { g.visible = !short; }); if (short) crisp.off(lo);
+    // شاشة قصيرة: الشعار الكبير ينشال (موجود فوق في الشريط) والأيقونات تاخذ المساحة كلها فتبقى واضحة وسهلة الضغط
+    if (short) { pod.scale.setScalar(0.8); items.forEach((it, i) => { it.base.set((i % 3 - 1) * 2.05, 3.4 - Math.floor(i / 3) * 2.05, 0.6); it.lb.position.y = -0.92; }); st.view = { look: [0, 1.95, 0], dir: [0, 0.03, 1], fitW: 6.0, fitH: innerWidth > innerHeight ? 5.5 : 4.7 }; }
+    else if (m) { pod.scale.setScalar(1); items.forEach((it, i) => { it.base.set((i % 3 - 1) * 1.75, 3.35 - Math.floor(i / 3) * 2.0, 0.6); it.lb.scale.setScalar(1.35); it.lb.position.y = -0.9; }); logo.position.set(0, 6.05, -0.4); logo.scale.setScalar(0.92); st.view = { look: [0, 3.95, 0], dir: [0, 0.03, 1], fitW: 5.6, fitH: 8.0 }; }
     // الشاشات الكبيرة: قوس أوسع عشان المكعبات وأسماؤها ما تركب على بعض، والمنصة أصغر عشان تبان كاملة
-    else { pod.scale.setScalar(0.72); items.forEach((it, i) => { const th = (i - 2.5) * 0.21; it.base.set(Math.sin(th) * 9, 1.95, Math.cos(th) * 9 - 8.2); }); logo.position.set(0, 4.9, -0.9); logo.scale.setScalar(0.92); st.view = { look: [0, 2.65, 0], dir: [0, 0.05, 1], fitW: 10.6, fitH: 7.8 }; }
+    else { pod.scale.setScalar(0.72); items.forEach((it, i) => { const th = (i - 2.5) * 0.21; it.lb.scale.setScalar(1); it.lb.position.y = -0.95; it.base.set(Math.sin(th) * 9, 1.95, Math.cos(th) * 9 - 8.2); }); logo.position.set(0, 4.9, -0.9); logo.scale.setScalar(0.92); st.view = { look: [0, 2.65, 0], dir: [0, 0.05, 1], fitW: 10.6, fitH: 7.8 }; }
   }
   const st = {
-    id: 'contact', group, pickables, view: null, resize: layout,
+    id: 'contact', group, pickables, view: null, resize: layout, restage() { if ((ctx.mobile() && stageH() < 320) !== short) layout(); },
     leave() { hover = null; crisp.hide(); },
     update(dt, t) {
-      crisp.show(); crisp.place(lo, logo, 1.35, 1.91, 0, 1);
+      crisp.show(); st.restage(); if (!short) crisp.place(lo, logo, 1.35, 1.91, 0, 1);
+      // أسماء الأيقونات ما تنزل عن 14 بكسل مهما صغرت الشاشة
+      const sp = ctx.stagePx, ppu = Math.min(stageH() / st.view.fitH, (sp.r - sp.l) / st.view.fitW), ls = ctx.mobile() ? Math.min(1.9, Math.max(1.35, 14.5 / (0.205 * ppu))) : 1;
+
       for (const it of items) {
-        it.k = damp(it.k, it === hover ? 1 : 0, 8, dt);
+        it.lb.scale.setScalar(ls); it.k = damp(it.k, it === hover ? 1 : 0, 8, dt);
         it.holder.position.set(it.base.x, it.base.y + Math.sin(t * 1.1 + it.i) * 0.07 + it.k * 0.18, it.base.z + it.k * 0.5);
         it.tok.rotation.y = Math.sin(t * 0.6 + it.i * 0.9) * 0.22 * (1 - it.k) + it.k * Math.sin(t * 3) * 0.08; it.tok.rotation.x = Math.sin(t * 0.5 + it.i) * 0.08 * (1 - it.k);
         it.holder.scale.setScalar(1 + it.k * 0.16); it.mat.emissiveIntensity = 0.12 + it.k * 1.1;

@@ -8,7 +8,7 @@ import * as ui from './ui.js';
 import { makeBackground, makeDust, damp, clamp, easeOut, C, setTextureHook, fastPick } from './lib.js';
 import createHero from './st-hero.js';
 import createAbout from './st-about.js';
-import createBody from './st-body.js';
+import createBody, { createBodyWait } from './st-body.js';
 import createTools from './st-tools.js';
 import createTeam from './st-team.js';
 import createPodcast from './st-podcast.js';
@@ -22,7 +22,7 @@ import { U as MU, OFF as morphOff, morphify, aim, createSparks } from './morph.j
 const canvas = document.getElementById('gl');
 const SP = 80; // المسافة بين الأقسام
 let W = innerWidth, H = innerHeight;
-const mobile = () => W <= 860;
+const mobile = () => ui.isPhone();
 const coarse = matchMedia('(pointer: coarse)').matches;
 
 // نقيس سرعة الشاشة (60 أو 90 أو 120 فريم) من أول لحظة، عشان نعرف كم وقت معنا لكل فريم
@@ -105,6 +105,14 @@ const loadGLB = (url, onProg) => B64
   ? fetch(url + '.txt').then((r) => r.text()).then((t) => { const bin = atob(t.trim()), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); onProg && onProg(1); return new Promise((res, rej) => gltf.parse(u.buffer, '', (g) => res(g.scene), rej)); })
   : new Promise((res, rej) => gltf.load(url, (g) => res(g.scene), (e) => onProg && e.total && onProg(e.loaded / e.total), rej));
 
+// ملف ينزل مع عدّاد (البايتات اللي وصلت)
+async function loadBin(url, onBytes) {
+  if (B64) { const bin = atob((await (await fetch(url + '.txt')).text()).trim()), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); onBytes(u.length); return u.buffer; }
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); if (!r.body || !r.body.getReader) return r.arrayBuffer();
+  const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onBytes(n); }
+  const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out.buffer;
+}
+
 // ── أدوات يستخدمها كل قسم ──
 const _v = new THREE.Vector3(), _cp = new THREE.Vector3(), _cq = new THREE.Quaternion();
 const pointer = { x: 0, y: 0, px: -9999, py: -9999, inside: false };
@@ -118,10 +126,13 @@ const ctx = {
 };
 setTextureHook((tex) => renderer.initTexture(tex));
 
+let needBody = () => {}; // تحميل مجسمات الجسم عند القرب منه، تتعرّف في start
+const BODY_BYTES = 4798280;
 let stations = [], current = 0, switching = false, hovered = null, started = false;
 const camPos = new THREE.Vector3(0, 1.5, 14), camLook = new THREE.Vector3(), stage = { cx: 0.5, cy: 0.5, w: 0.6, h: 0.8 };
 const tPos = new THREE.Vector3(), tLook = new THREE.Vector3(), dir = new THREE.Vector3();
 
+const fxS = { cx: 0.5, cy: 0.5 };
 const _stage = { cx: 0.5, cy: 0.5, w: 0.6, h: 0.8 };
 function stageFor(st) { // مساحة المجسمات كنسبة من الشاشة، محسوبة من مكان عمود الكلام الفعلي
   const r = ui.stageRect(mobile(), !!st.tools); Object.assign(ctx.stagePx, r);
@@ -160,6 +171,7 @@ function pose(st, mv, k, flip) { // k: 0 في مكانه، 1 برا المسرح
 }
 function go(i) {
   i = clamp(i, 0, stations.length - 1); if (!started || i === current || switching) return;
+  if (Math.abs(i - 2) <= 1) needBody(); // قرب من قسم الجسم (اللي قبله أو بعده أو هو نفسه)
   ui.closePanel(); ui.hideTip(); setHover(null); switching = true; ui.setFxLabel(i); ui.fxOn(true);
   const dirT = i > current ? 1 : -1, kind = i % 3; trans = { to: i, t: 0, phase: 0, mv: trMove(kind, dirT), dir: dirT, kind };
   const fresh = performance.now() - tap.t < 450; post.tr.uTrO.value.set(fresh ? tap.x : stage.cx, fresh ? tap.y : 1 - stage.cy); post.tr.uTrK.value = kind; post.tr.uTrD.value = dirT;
@@ -168,7 +180,7 @@ function go(i) {
   // خانة القسم الجديد في العمود الصغير: الفقرة تروح لها وتركب فيها آخر الانتقال
   const di = document.querySelectorAll('#dots button i')[i], rc = di && di.getBoundingClientRect(); railPt = rc && rc.width ? { x: rc.left + rc.width / 2, y: rc.top + rc.height / 2, r: Math.max(6, rc.width * 0.5) } : null; if (fx) fx.target = null;
 }
-function trFx() { // التموّج على الشاشة: يكبر لين لحظة التبديل ويهدأ مع دخول القسم الجديد
+function trFx() { if (trans.soft) return; // التموّج على الشاشة: يكبر لين لحظة التبديل ويهدأ مع دخول القسم الجديد
   if (REDUCED) { post.tr.uTr.value = 0; return; }
   const all = trans.phase === 0 ? trans.t : OUT + trans.t, P = clamp(all / (OUT + IN), 0, 1), pc = OUT / (OUT + IN);
   post.tr.uTrP.value = P; post.tr.uTr.value = P < pc ? Math.pow(P / pc, 1.6) : Math.pow(1 - (P - pc) / (1 - pc), 1.4);
@@ -178,12 +190,13 @@ function runTrans(dt) {
   if (trans.phase === 0) {
     const k = Math.pow(clamp(trans.t / OUT, 0, 1), 2.2); pose(stations[current], trans.mv, k, trans.dir); dust.material.opacity = DUST * (1 - k);
     if (!REDUCED) { const cx = -0.2 + 1.4 * Math.pow(clamp(trans.t / OUT, 0, 1), 1.15); MU.uCut.value.set(cx, 9); sparks.set(0, cx, time, stations[current]); }
-    if (trans.t >= OUT) { const old = stations[current]; jump(trans.to); pose(old, null); trans.phase = 1; trans.t = 0; ui.fxOn(false); ui.fxIn(true); if (!REDUCED) { aim(stations[current], trans.kind, trans.dir); MU.uCut.value.set(-9, -0.2); try { sparks.in(stations[current]); } catch (e) { console.warn('sparks', e); } } }
+    if (trans.t >= OUT) { const old = stations[current]; jump(trans.to); pose(old, null); trans.phase = 1; trans.t = 0; if (!mobile()) ui.fxOn(false); ui.fxIn(true); if (!REDUCED) { aim(stations[current], trans.kind, trans.dir); MU.uCut.value.set(-9, -0.2); try { sparks.in(stations[current]); } catch (e) { console.warn('sparks', e); } } }
   }
   if (trans.phase === 1) {
+    if (trans.t > 0.52) ui.fxOn(false); // على الجوال كلام القسم وأزراره يظهروا بعد ما يخف الرقم وتنزل الفقرة، فما يركبوا على بعض
     const st = stations[current], k = 1 - easeOut(clamp(trans.t / IN, 0, 1)); if (!st.ownIntro) pose(st, trans.mv, k, -trans.dir); dust.material.opacity = DUST * (1 - k);
     if (!REDUCED) { const cy = -0.2 + 1.45 * Math.pow(clamp(trans.t / (IN * 0.92), 0, 1), 0.85); MU.uCut.value.set(-9, cy); sparks.set(1, cy, time); sparks.set(0, 1.2 + trans.t / IN, time); }
-    if (trans.t >= IN) { pose(st, null); dust.material.opacity = DUST; trans = null; switching = false; ui.fxIn(false); morphOff(); post.tr.uTr.value = 0; sparks.hide(); }
+    if (trans.t >= IN) { pose(st, null); dust.material.opacity = DUST; const fin = trans.done; trans = null; fin && fin(); switching = false; ui.fxIn(false); morphOff(); post.tr.uTr.value = 0; sparks.hide(); }
   }
 }
 function jump(i) {
@@ -191,12 +204,12 @@ function jump(i) {
   if (introT < INTRO) { introT = 9; endIntro(); }
   current = i; activate(); enterT = 0; shadowNow = true;
   if (memo[i]) { div = memo[i].div; if (setPR(memo[i].pr)) gpuAvg = 0; cool = 1.2; } else div = 1; // كل قسم يتذكر الدقة اللي تناسبه
-  const st = stations[i]; Object.assign(stage, stageFor(st)); viewTarget(st);
+  const st = stations[i]; Object.assign(stage, stageFor(st)); st.restage && st.restage(); viewTarget(st);
   camLook.copy(tLook); camPos.copy(tPos); // الكاميرا تنتقل مباشرة، والحركة كلها من المجسمات نفسها
 }
-function activate() {
+function activate(same) { // same: نفس القسم بس وصلت مجسماته، فالعنوان ما ينعاد
   const st = stations[current]; morphify(st.group); st.group.visible = true; st.prepare && st.prepare(); const nx = stations[current + 1]; nx && nx.prepare && nx.prepare();
-  st.enter && st.enter(); ui.setStation(current, st.titleExtra ? (a, t) => st.titleExtra(a, t) : null); ui.setTools(st.tools || null);
+  st.enter && st.enter(); if (!same) ui.setStation(current, st.titleExtra ? (a, t) => st.titleExtra(a, t) : null); ui.setTools(st.tools || null);
 }
 
 // ── الالتقاط ──
@@ -294,11 +307,12 @@ function tick(dt) {
   const par = coarse ? 0 : camD * 0.022;
   // حركة كاميرا خفيفة مع الانتقال: تبعد شوي والقسم يطلع، وتقرّب بنعومة والجديد يتركب (والدوامة فيها ميلان بسيط)
   let dol = 0, roll = 0;
-  if (trans && !REDUCED) { if (trans.phase === 0) dol = 0.1 * Math.pow(clamp(trans.t / OUT, 0, 1), 2); else { const e = 1 - easeOut(clamp(trans.t / IN, 0, 1)); dol = 0.14 * e; if (trans.kind === 2) roll = 0.07 * trans.dir * e; } }
+  if (trans && !REDUCED && !trans.soft) { if (trans.phase === 0) dol = 0.1 * Math.pow(clamp(trans.t / OUT, 0, 1), 2); else { const e = 1 - easeOut(clamp(trans.t / IN, 0, 1)); dol = 0.14 * e; if (trans.kind === 2) roll = 0.07 * trans.dir * e; } }
   const cx = camLook.x + (camPos.x - camLook.x) * (1 + dol), cy = camLook.y + (camPos.y - camLook.y) * (1 + dol), cz = camLook.z + (camPos.z - camLook.z) * (1 + dol);
   camera.position.set(cx + pointer.x * par, cy + pointer.y * par * 0.6, cz); camera.lookAt(camLook); if (roll) camera.rotateZ(roll);
   camera.setViewOffset(W, H, (0.5 - stage.cx) * W, (0.5 - stage.cy) * H, W, H);
-  if (fx && fx.drawn) { fx.camera.setViewOffset(W, H, (0.5 - stage.cx) * W, (0.5 - stage.cy) * H, W, H); if (railPt) { railT.x = ((railPt.x + (0.5 - stage.cx) * W) / W) * 2 - 1; railT.y = -(((railPt.y + (0.5 - stage.cy) * H) / H) * 2 - 1); railT.r = railPt.r; fx.target = railT; } } // الفقرة في نص المسرح، مو نص الشاشة
+  for (const k of ['cx', 'cy']) fxS[k] = trans ? damp(fxS[k], stage[k], 3, dt) : stage[k]; // الفقرة تنتقل بنعومة لو مساحة القسم الجديد مختلفة
+  if (fx && fx.drawn) { fx.camera.setViewOffset(W, H, (0.5 - fxS.cx) * W, (0.5 - fxS.cy) * H, W, H); if (railPt) { railT.x = ((railPt.x + (0.5 - fxS.cx) * W) / W) * 2 - 1; railT.y = -(((railPt.y + (0.5 - fxS.cy) * H) / H) * 2 - 1); railT.r = railPt.r; fx.target = railT; } } // الفقرة في نص المسرح، مو نص الشاشة
   bg.position.copy(camera.position); bg.material.uniforms.time.value = t;
   if (trans) sparks.size(0.05 * (H * pr * 0.5) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
   placeLights(st);
@@ -327,20 +341,17 @@ function shadowize(root) {
 }
 async function start() {
   const TM = (window.__erthT = { t0: Math.round(performance.now()) }), mark = (k) => { TM[k] = Math.round(performance.now() - TM.t0); }; // توقيت مراحل الفتح (للفحص)
-  ui.init({ go, next: () => go(current + 1), prev: () => go(current - 1), current: 0 });
+  ui.init({ go, near: () => needBody(), next: () => go(current + 1), prev: () => go(current - 1), current: 0 });
   const bar = (v) => { loadbar.style.width = `${Math.round(v * 100)}%`; }, prog = (a, b) => (p) => bar(a + (b - a) * p);
-  // فتح سريع: ما ننتظر إلا الهيكل (البداية تحتاجه). مجسمات العضلات والجلد تكمل تحميلها في الخلفية وقسم الجسم يتركب لما توصل،
+  // فتح سريع: ما ننتظر إلا العمود (البداية تحتاجه). مجسمات الجسم (4.8 ميجا) ما تنزل إلا لما يقرب الزائر من قسم الجسم (needBody)،
   // وباقي الأقسام تتجهز لكرت الشاشة واحد واحد بعد المقدمة بدل ما الزائر ينتظرها كلها قدام شاشة تحميل.
   const pS = loadGLB('assets/models/spine.glb', prog(0.05, 0.9)); // نسخة خفيفة فيها العمود والحوض بس (خُمس حجم الهيكل الكامل): هذا كل اللي تحتاجه البداية
-  // مجسمات العضلات والجلد: ملفاتها تنزل الآن في الخلفية (تدخل ذاكرة المتصفح)، وتركيبها يتأجل لين تخلص المقدمة عشان ما يقطّع حركتها
-  if (!B64) ['skeleton', 'muscles', 'skin'].forEach((n) => fetch(`assets/models/${n}.glb`).then((r) => r.arrayBuffer()).catch(() => {}));
-  const later = (n) => loadGLB(`assets/models/${n}.glb`).catch((e) => { console.warn(n, e); return null; });
   ctx.assets.spine = await pS; mark('skeleton');
   try { ctx.assets.spine.updateMatrixWorld(true); fx = createFx({ scene, skeleton: ctx.assets.spine, textEl: document.getElementById('fxText') }); } catch (e) { console.warn('fx', e); fx = null; }
   await Promise.race([document.fonts.ready.catch(() => {}), new Promise((r) => setTimeout(r, 1200))]); mark('fonts');
   const makers = [createHero, createAbout, createBody, createTools, createTeam, createPodcast, createLibrary, createPartners, createContact], BODY = makers.indexOf(createBody);
   const mount = (st, i) => { st.home = i * SP; st.group.position.x = st.home; st.group.visible = false; scene.add(st.group); shadowize(st.group); morphify(st.group); return st; };
-  const bodyStub = () => ({ id: 'body', stub: true, group: new THREE.Group(), pickables: [], view: { look: [0, 3.2, 0], dir: [0, 0.03, 1], fitW: 6, fitH: 7.5 }, update() {}, resize() {} });
+  const bodyStub = () => createBodyWait(ctx, () => needBody());
   stations = makers.map((mk, i) => mount(i === BODY ? bodyStub() : mk(ctx), i)); mark('stations');
   const h = STATIONS.findIndex((x) => '#' + x.id === location.hash); current = h > 0 ? h : 0;
   const r0 = lowPct(probe); probing = false; if (r0) refresh = clamp(r0, 1 / 165, 1 / 50);
@@ -376,16 +387,35 @@ async function start() {
       s0.group.visible = false; cur.group.visible = true; camera.position.copy(cp); camera.quaternion.copy(cq); camera.updateMatrixWorld(); viewTarget(cur); placeLights(cur); shadowNow = true;
     } catch (e) { console.warn(e); }
   };
-  calm().then(() => Promise.all([later('skeleton'), later('muscles'), later('skin')])).then(async ([sk, m, k]) => { // قسم الجسم يتركب بعد المقدمة، لما توصل مجسماته
-    if (!sk) throw new Error('skeleton'); ctx.assets.skeleton = sk; ctx.assets.muscles = m; ctx.assets.skin = k; mark('models');
-    if (current !== BODY) await calm();
-    const old = stations[BODY], body = mount(createBody(ctx), BODY); body.resize && body.resize(); scene.remove(old.group); stations[BODY] = body; mark('body');
-    if (current === BODY) { memo[BODY] = null; activate(); shadowNow = true; } else await ready(body);
-  }).catch((e) => console.warn('body', e));
+  // قسم الجسم: ينزل مرة وحدة أول ما يقرب الزائر منه. لين يوصل يشوف العمود ونسبة التحميل، وبعدها الجسم يتركب حوله
+  const still = () => new Promise((res) => { const w = () => (introT < INTRO || switching ? setTimeout(w, 120) : res()); w(); });
+  let bodyJob = null;
+  needBody = () => bodyJob || (bodyJob = (async () => {
+    const wait = stations[BODY]; wait.progress(0);
+    try {
+      const got = {}, tell = () => wait.progress(clamp(Object.values(got).reduce((a, b) => a + b, 0) / BODY_BYTES, 0, 0.99));
+      const files = await Promise.all(['skeleton', 'muscles', 'skin'].map((n) => loadBin(`assets/models/${n}.glb`, (b) => { got[n] = b; tell(); })));
+      await still(); // فك الملفات ثقيل، فما نسويه والحركة شغالة
+      const [sk, m, k] = await Promise.all(files.map((f) => new Promise((res, rej) => gltf.parse(f, '', (g) => res(g.scene), rej))));
+      ctx.assets.skeleton = sk; ctx.assets.muscles = m; ctx.assets.skin = k; mark('models');
+      if (current !== BODY) await calm();
+      const body = mount(createBody(ctx), BODY); body.resize && body.resize(); mark('body');
+      if (current !== BODY) { if (wait.picked) body.selectLater(wait.picked); stations[BODY] = body; scene.remove(wait.group); await ready(body); return; }
+      try { body.group.visible = true; await renderer.compileAsync(body.group, camera, scene); } catch (e) { console.warn(e); } finally { body.group.visible = false; }
+      await still(); stations[BODY] = body; memo[BODY] = null;
+      if (current !== BODY) { scene.remove(wait.group); return; }
+      if (wait.picked) body.selectLater(wait.picked); activate(true); shadowNow = true;
+      if (REDUCED) { scene.remove(wait.group); return; }
+      // العمود يبقى واقف، والجسم يتركب حوله من تحت لفوق بنفس حركة الانتقالات
+      wait.hold(); aim(body, 0, 1); MU.uCut.value.set(-9, -0.2); try { sparks.in(body); } catch (e) { console.warn('sparks', e); }
+      trans = { to: BODY, t: 0, phase: 1, mv: null, dir: 1, kind: 0, soft: true, done: () => scene.remove(wait.group) }; switching = true; ui.fxIn(true);
+    } catch (e) { console.warn('body', e); bodyJob = null; wait.progress(-1); } // النت وقف: يطلع زر يعيد المحاولة
+  })());
+  if (Math.abs(current - BODY) <= 1) needBody();
   (async () => { // باقي الأقسام: خاماتها وبرامج الرسم تتجهز واحد واحد
     await calm();
     if (fx) { try { fx.resize(W, H, camera.fov); await renderer.compileAsync(fx.scene, fx.camera); } catch (e) { console.warn(e); } }
-    for (let i = 0; i < stations.length; i++) { const s0 = stations[i]; if (s0.stub || i === current) continue; await calm(); await ready(s0); await new Promise((r) => setTimeout(r, 250)); }
+    for (let i = 0; i < stations.length; i++) { const s0 = stations[i]; if (i === current) continue; await calm(); await ready(s0); await new Promise((r) => setTimeout(r, 250)); }
     mark('warm');
   })();
 }
