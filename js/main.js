@@ -132,6 +132,7 @@ let stations = [], current = 0, switching = false, hovered = null, started = fal
 const camPos = new THREE.Vector3(0, 1.5, 14), camLook = new THREE.Vector3(), stage = { cx: 0.5, cy: 0.5, w: 0.6, h: 0.8 };
 const tPos = new THREE.Vector3(), tLook = new THREE.Vector3(), dir = new THREE.Vector3();
 
+const fxS = { cx: 0.5, cy: 0.5 };
 const _stage = { cx: 0.5, cy: 0.5, w: 0.6, h: 0.8 };
 function stageFor(st) { // مساحة المجسمات كنسبة من الشاشة، محسوبة من مكان عمود الكلام الفعلي
   const r = ui.stageRect(mobile(), !!st.tools); Object.assign(ctx.stagePx, r);
@@ -189,9 +190,10 @@ function runTrans(dt) {
   if (trans.phase === 0) {
     const k = Math.pow(clamp(trans.t / OUT, 0, 1), 2.2); pose(stations[current], trans.mv, k, trans.dir); dust.material.opacity = DUST * (1 - k);
     if (!REDUCED) { const cx = -0.2 + 1.4 * Math.pow(clamp(trans.t / OUT, 0, 1), 1.15); MU.uCut.value.set(cx, 9); sparks.set(0, cx, time, stations[current]); }
-    if (trans.t >= OUT) { const old = stations[current]; jump(trans.to); pose(old, null); trans.phase = 1; trans.t = 0; ui.fxOn(false); ui.fxIn(true); if (!REDUCED) { aim(stations[current], trans.kind, trans.dir); MU.uCut.value.set(-9, -0.2); try { sparks.in(stations[current]); } catch (e) { console.warn('sparks', e); } } }
+    if (trans.t >= OUT) { const old = stations[current]; jump(trans.to); pose(old, null); trans.phase = 1; trans.t = 0; if (!mobile()) ui.fxOn(false); ui.fxIn(true); if (!REDUCED) { aim(stations[current], trans.kind, trans.dir); MU.uCut.value.set(-9, -0.2); try { sparks.in(stations[current]); } catch (e) { console.warn('sparks', e); } } }
   }
   if (trans.phase === 1) {
+    if (trans.t > 0.52) ui.fxOn(false); // على الجوال كلام القسم وأزراره يظهروا بعد ما يخف الرقم وتنزل الفقرة، فما يركبوا على بعض
     const st = stations[current], k = 1 - easeOut(clamp(trans.t / IN, 0, 1)); if (!st.ownIntro) pose(st, trans.mv, k, -trans.dir); dust.material.opacity = DUST * (1 - k);
     if (!REDUCED) { const cy = -0.2 + 1.45 * Math.pow(clamp(trans.t / (IN * 0.92), 0, 1), 0.85); MU.uCut.value.set(-9, cy); sparks.set(1, cy, time); sparks.set(0, 1.2 + trans.t / IN, time); }
     if (trans.t >= IN) { pose(st, null); dust.material.opacity = DUST; const fin = trans.done; trans = null; fin && fin(); switching = false; ui.fxIn(false); morphOff(); post.tr.uTr.value = 0; sparks.hide(); }
@@ -309,7 +311,8 @@ function tick(dt) {
   const cx = camLook.x + (camPos.x - camLook.x) * (1 + dol), cy = camLook.y + (camPos.y - camLook.y) * (1 + dol), cz = camLook.z + (camPos.z - camLook.z) * (1 + dol);
   camera.position.set(cx + pointer.x * par, cy + pointer.y * par * 0.6, cz); camera.lookAt(camLook); if (roll) camera.rotateZ(roll);
   camera.setViewOffset(W, H, (0.5 - stage.cx) * W, (0.5 - stage.cy) * H, W, H);
-  if (fx && fx.drawn) { fx.camera.setViewOffset(W, H, (0.5 - stage.cx) * W, (0.5 - stage.cy) * H, W, H); if (railPt) { railT.x = ((railPt.x + (0.5 - stage.cx) * W) / W) * 2 - 1; railT.y = -(((railPt.y + (0.5 - stage.cy) * H) / H) * 2 - 1); railT.r = railPt.r; fx.target = railT; } } // الفقرة في نص المسرح، مو نص الشاشة
+  for (const k of ['cx', 'cy']) fxS[k] = trans ? damp(fxS[k], stage[k], 3, dt) : stage[k]; // الفقرة تنتقل بنعومة لو مساحة القسم الجديد مختلفة
+  if (fx && fx.drawn) { fx.camera.setViewOffset(W, H, (0.5 - fxS.cx) * W, (0.5 - fxS.cy) * H, W, H); if (railPt) { railT.x = ((railPt.x + (0.5 - fxS.cx) * W) / W) * 2 - 1; railT.y = -(((railPt.y + (0.5 - fxS.cy) * H) / H) * 2 - 1); railT.r = railPt.r; fx.target = railT; } } // الفقرة في نص المسرح، مو نص الشاشة
   bg.position.copy(camera.position); bg.material.uniforms.time.value = t;
   if (trans) sparks.size(0.05 * (H * pr * 0.5) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
   placeLights(st);

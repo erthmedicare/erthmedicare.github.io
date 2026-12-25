@@ -101,7 +101,7 @@ export default function createHero(ctx) {
         let gapY = 0, topY = 0;
         if (ctx.mobile()) {
           const yOf = (l) => { world.set(gx - halfW - 0.45, gy + l.ly, 0); return ctx.project(world, scr).y; }, n = labels.length - 1, a = yOf(labels[0]), b = yOf(labels[n]);
-          const min = (labels[0].bh || 29) + 2, lo = ctx.stagePx.t + min / 2, hi = innerHeight - 88 - min / 2;
+          const min = (labels[0].bh || 29) + 2, lo = ctx.stagePx.t + min / 2, hi = Math.max(ctx.stagePx.b, innerHeight - 92) - min / 2;
           if ((b - a) / n < min) { gapY = Math.min(min, (hi - lo) / n); topY = clamp((a + b) / 2 - gapY * n / 2, lo, hi - gapY * n); }
         }
         labels.forEach((l, gi) => {
