@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { C, hdr, clamp, easeOut, radialTexture } from './lib.js';
 import { vert } from './content.js';
+import { isPhone } from './ui.js';
 
 const ORDER = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10', 't11', 't12', 'l1', 'l2', 'l3', 'l4', 'l5'];
 const PICK = ['c3', 'c5', 'c7', 't3', 't6', 't9', 't12', 'l2', 'l4']; // فقرة لكل قسم
@@ -90,7 +91,7 @@ export function createFx({ skeleton, scene, textEl }) {
     update(dt) {
       if (!active) return; t += dt; const p = clamp(t / T, 0, 1);
       // الرقم والاسم يظهروا والقسم القديم يطلع، ويختفوا والجديد يدخل
-      setText(smoothstep(0.12, 0.36, p) * (1 - (W <= 860 ? smoothstep(0.5, 0.64, p) : smoothstep(0.58, 0.8, p))), 0.94 + 0.06 * p);
+      setText(smoothstep(0.12, 0.36, p) * (1 - (isPhone() ? smoothstep(0.5, 0.64, p) : smoothstep(0.58, 0.8, p))), 0.94 + 0.06 * p);
       if (obj) {
         const u = obj.userData, zFit = u.outer / (tanH * Math.min(W / H, 1)), q = 2 * p - 1, g = Math.sign(q) * Math.pow(Math.abs(q), 1.7), asp = tanH * (W / H);
         // حركة وحدة متصلة بدون توقف ولا تغيير مفاجئ في السرعة: الفقرة تعبر المسرح من جهة القسم الجاي، تهدّي في النص وهي أقرب شي، وتكمل. اللفّة بسرعة ثابتة

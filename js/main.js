@@ -22,7 +22,7 @@ import { U as MU, OFF as morphOff, morphify, aim, createSparks } from './morph.j
 const canvas = document.getElementById('gl');
 const SP = 80; // المسافة بين الأقسام
 let W = innerWidth, H = innerHeight;
-const mobile = () => W <= 860;
+const mobile = () => ui.isPhone();
 const coarse = matchMedia('(pointer: coarse)').matches;
 
 // نقيس سرعة الشاشة (60 أو 90 أو 120 فريم) من أول لحظة، عشان نعرف كم وقت معنا لكل فريم

@@ -62,9 +62,10 @@ export function setTools(node) { const t = $('#stationTools'); t.innerHTML = '';
 // ── عمود الكلام على الجوال لازم يترك للمجسمات مساحة كافية مهما كانت الشاشة قصيرة. نقيس، ولو ما كفّت نصغّره درجة درجة:
 // 1 عنوان أصغر ومسافات أضيق، 2 بدون الكلمة الصغيرة فوق العنوان، 3 بدون سطر الوصف. الأزرار والعنوان ما ينشالوا أبداً ──
 const FIT = ['fit1', 'fit2', 'fit3'], NEED = { 0: 252, 2: 212, 8: 226 }; let fitI = 0;
-const sideWays = () => innerWidth <= 860 && innerWidth > innerHeight && innerHeight <= 480; // الجوال بالعرض: الكلام في جنب والمجسمات في الجنب الثاني
+export const isPhone = () => innerWidth <= 860 || innerWidth <= 1000 && innerHeight <= 480; // نفس شرط الستايل: الجوالات الكبيرة بالعرض تاخذ شكل الجوال
+const sideWays = () => isPhone() && innerWidth > innerHeight && innerHeight <= 480; // الجوال بالعرض: الكلام في جنب والمجسمات في الجنب الثاني
 export function fitTitle(i = fitI) {
-  fitI = i; const c = title.classList, H = innerHeight; c.remove(...FIT); body.classList.remove('short'); if (innerWidth > 860) return;
+  fitI = i; const c = title.classList, H = innerHeight; c.remove(...FIT); body.classList.remove('short'); if (!isPhone()) return;
   const side = sideWays(), low = side ? H - 78 : H - (body.classList.contains('has-tools') ? 150 : 118) - 8 - Math.max(NEED[i] || 200, H * 0.36);
   for (const f of FIT) { if (title.offsetTop + title.offsetHeight <= low) break; c.add(f); }
   const room = side ? H - 76 : H - (body.classList.contains('has-tools') ? 150 : 118) - 8 - title.offsetTop - title.offsetHeight; body.classList.toggle('short', room < 320);
