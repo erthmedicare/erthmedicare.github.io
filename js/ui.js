@@ -79,8 +79,8 @@ export function chips(kind) { const a = ABOUT.find((x) => x.id === kind) || {}, 
 
 // ── رقم القسم واسمه أثناء الانتقال ──
 export function setFxLabel(i) { $('#wipeNum').textContent = pad(i + 1); $('#wipeName').textContent = STATIONS[i].nav;
-  // مكان الرقم والاسم: تحت الفقرة وفوق شريط الأزرار دايماً، ويثبت طول الانتقال حتى لو تغيرت مساحة القسم الجديد
-  const ds = document.documentElement.style, H = innerHeight, side = sideWays(), low = innerWidth <= 860 ? H - (side ? 74 : 150) : H - 104;
+  // مكان الرقم والاسم على الشاشات الكبيرة: تحت الفقرة وفوق شريط الأزرار دايماً، ويثبت طول الانتقال. على الجوال مكانه مكان العنوان (في الستايل)
+  const ds = document.documentElement.style, H = innerHeight, low = H - 104;
   ds.setProperty('--fx-cx', stageCx + 'px'); ds.setProperty('--fx-cy', stageCy + 'px'); ds.setProperty('--fx-pad', Math.max(0, 2 * Math.min(H * 0.18, low - 50 - stageCy)) + 'px');
 }
 export function fxOn(v) { if (body.classList.contains('fx-on') === v) return; body.classList.toggle('fx-on', v); if (!v) { clearTimeout(titleTimer); titleTimer = setTimeout(() => title.classList.remove('swap'), 40); } }

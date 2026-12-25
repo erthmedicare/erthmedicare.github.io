@@ -90,7 +90,7 @@ export function createFx({ skeleton, scene, textEl }) {
     update(dt) {
       if (!active) return; t += dt; const p = clamp(t / T, 0, 1);
       // الرقم والاسم يظهروا والقسم القديم يطلع، ويختفوا والجديد يدخل
-      setText(smoothstep(0.12, 0.36, p) * (1 - smoothstep(0.58, 0.8, p)), 0.94 + 0.06 * p);
+      setText(smoothstep(0.12, 0.36, p) * (1 - (W <= 860 ? smoothstep(0.5, 0.64, p) : smoothstep(0.58, 0.8, p))), 0.94 + 0.06 * p);
       if (obj) {
         const u = obj.userData, zFit = u.outer / (tanH * Math.min(W / H, 1)), q = 2 * p - 1, g = Math.sign(q) * Math.pow(Math.abs(q), 1.7), asp = tanH * (W / H);
         // حركة وحدة متصلة بدون توقف ولا تغيير مفاجئ في السرعة: الفقرة تعبر المسرح من جهة القسم الجاي، تهدّي في النص وهي أقرب شي، وتكمل. اللفّة بسرعة ثابتة

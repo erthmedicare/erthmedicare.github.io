@@ -34,8 +34,11 @@ export default function createPartners(ctx) {
   const floor = softFloor(4.4); group.add(floor);
 
   let hover = null, loaded = false, inT = 9, yaw = 0, yawT = 0, tx = 0, ty = 0, cy = 3;
+  let cols = 2;
+  // عدد الأعمدة حسب شكل المساحة: شاشة قصيرة يعني لوح أعرض وشعارات أكبر
+  const colsFor = () => { const sp = ctx.stagePx, h = sp.b - sp.t; return !ctx.mobile() ? 3 : h > 1 && h < 340 ? 4 : 2; };
   function layout() {
-    const m = ctx.mobile(), cols = m ? 2 : 3, rows = Math.ceil(items.length / cols);
+    cols = colsFor(); const m = ctx.mobile(), rows = Math.ceil(items.length / cols);
     const w = cols * TW + (cols - 1) * GAP, h = rows * TH + (rows - 1) * GAP, pad = 0.42; cy = h / 2 + pad + 0.3;
     const lastN = items.length - (rows - 1) * cols; // الصف الأخير لو ناقص يتوسّط اللوح
     items.forEach((it) => { it.col = it.i % cols; it.row = Math.floor(it.i / cols); const n = it.row === rows - 1 ? lastN : cols; it.base.set((n - 1) / 2 * (TW + GAP) - it.col * (TW + GAP), h / 2 - TH / 2 - it.row * (TH + GAP), 0.13); }); // من اليمين لليسار
@@ -45,7 +48,7 @@ export default function createPartners(ctx) {
     st.view = m ? { look: [0, cy, 0], dir: [0, 0.03, 1], fitW: w + 1.3, fitH: h + 1.5 } : { look: [0, cy - 0.5, 0], dir: [0.1, 0.04, 1], fitW: w + 1.9, fitH: h + 2.7 };
   }
   const st = {
-    id: 'partners', group, pickables, view: null, resize: layout,
+    id: 'partners', group, pickables, view: null, resize: layout, restage() { if (colsFor() !== cols) layout(); },
     prepare() { if (loaded) return; loaded = true; items.forEach((it) => { const t = tileTexture(`assets/img/partners/${it.file}.webp`, (x) => { ctx.renderer.initTexture(x); }); it.front.map = it.front.emissiveMap = t; it.front.needsUpdate = true; }); },
     enter() { inT = 0; },
     leave() { hover = null; crisp.hide(); },

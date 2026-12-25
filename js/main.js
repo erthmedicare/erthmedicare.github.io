@@ -204,7 +204,7 @@ function jump(i) {
   if (introT < INTRO) { introT = 9; endIntro(); }
   current = i; activate(); enterT = 0; shadowNow = true;
   if (memo[i]) { div = memo[i].div; if (setPR(memo[i].pr)) gpuAvg = 0; cool = 1.2; } else div = 1; // كل قسم يتذكر الدقة اللي تناسبه
-  const st = stations[i]; Object.assign(stage, stageFor(st)); viewTarget(st);
+  const st = stations[i]; Object.assign(stage, stageFor(st)); st.restage && st.restage(); viewTarget(st);
   camLook.copy(tLook); camPos.copy(tPos); // الكاميرا تنتقل مباشرة، والحركة كلها من المجسمات نفسها
 }
 function activate(same) { // same: نفس القسم بس وصلت مجسماته، فالعنوان ما ينعاد
