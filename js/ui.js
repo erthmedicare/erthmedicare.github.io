@@ -106,7 +106,7 @@ export function stageRect(mobile, hasTools) {
     const tb = title.getBoundingClientRect();
     // الجوال بالعرض: الكلام في جنب والمجسمات في الجنب الثاني (كانت تركب على بعض)
     const side = !state.panelOpen && sideWays(), b = H - (hasTools ? 150 : 118);
-    r = side ? { l: 8, r: Math.max(200, tb.left - 12), t: 64, b: H - (hasTools ? 74 : 12) } : state.panelOpen ? { l: 0, r: W, t: 62, b: H * 0.335 } : { l: 6, r: W - 6, t: Math.min(tb.bottom + 8, b - 130), b };
+    r = side ? { l: 8, r: Math.max(200, tb.left - 12), t: 64, b: H - (hasTools ? 74 : 12) } : state.panelOpen ? { l: 0, r: W, t: 62, b: H * (H <= 640 && H > W ? 0.275 : 0.335) } : { l: 6, r: W - 6, t: Math.min(tb.bottom + 8, b - 130), b };
   } else {
     const edge = (state.panelOpen ? panel : title).getBoundingClientRect().left;
     r = { l: 92, r: Math.max(360, edge - 34), t: 92, b: H - (hasTools ? 104 : 34) }; // l: مسافة تكفي العمود الصغير اللي على الحافة، عشان المجسمات ما تجي عليه
