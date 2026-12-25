@@ -520,4 +520,4 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
   .dots-row { gap: 6px; }
 }
 @media (max-width: 860px) and (max-height: 620px) and (orientation: portrait) { #title h1, #title h1.long { font-size: 24px; } #title .sub { line-height: 1.55; } }
-@media (max-width: 340px) { #cOf { display: none; } #cName { font-size: var(--t-s); } .top-actions .btn.primary { padding: 0 12px; white-space: nowrap; } .brand img { display: none; } }
+@media (max-width: 340px) { #cOf { display: none; } #cName { font-size: var(--t-s); } .top-actions .btn.primary { padding: 0 12px; white-space: nowrap; } .brand img { display: none; } .t-actions { gap: 6px; } .t-actions .btn { padding: 0 10px; } }
