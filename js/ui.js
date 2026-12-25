@@ -68,7 +68,7 @@ export function fitTitle(i = fitI) {
   fitI = i; const c = title.classList, H = innerHeight; c.remove(...FIT); body.classList.remove('short'); if (!isPhone()) return;
   const side = sideWays(), low = side ? H - 78 : H - (body.classList.contains('has-tools') ? 150 : 118) - 8 - Math.max(NEED[i] || 200, H * 0.36);
   for (const f of FIT) { if (title.offsetTop + title.offsetHeight <= low) break; c.add(f); }
-  const room = side ? H - 76 : H - (body.classList.contains('has-tools') ? 150 : 118) - 8 - title.offsetTop - title.offsetHeight; body.classList.toggle('short', room < 320);
+  const room = side ? H - 76 : H - (body.classList.contains('has-tools') ? 150 : 118) - 8 - title.offsetTop - title.offsetHeight; body.classList.toggle('short', side || room < 320);
 }
 addEventListener('resize', () => fitTitle()); document.fonts && document.fonts.ready.then(() => fitTitle()).catch(() => {});
 

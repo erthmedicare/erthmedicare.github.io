@@ -97,9 +97,9 @@ export default function createHero(ctx) {
       gems.forEach((g, i) => { const a = g.userData.a + t * 0.3; g.position.set(Math.cos(a) * (halfW + 0.55), BASE + HGT * 0.72 + Math.sin(t * 0.8 + i * 2) * 0.25 - i * 0.9, Math.sin(a) * (halfW + 0.55)); g.rotation.y = Math.sin(t * 0.8 + i * 2) * 0.55; });
       if (on && active) {
         const gx = group.position.x, gy = group.position.y;
-        // الجوالات القصيرة: لو العمود قصير نباعد الأسماء عن بعض بمسافة ثابتة عشان ما تركب
+        // الشاشات القصيرة: لو العمود قصير نباعد الأسماء عن بعض بمسافة ثابتة عشان ما تركب
         let gapY = 0, topY = 0;
-        if (ctx.mobile()) {
+        {
           const yOf = (l) => { world.set(gx - halfW - 0.45, gy + l.ly, 0); return ctx.project(world, scr).y; }, n = labels.length - 1, a = yOf(labels[0]), b = yOf(labels[n]);
           const min = (labels[0].bh || 29) + 2, lo = ctx.stagePx.t + min / 2, hi = Math.max(ctx.stagePx.b, innerHeight - 92) - min / 2;
           if ((b - a) / n < min) { gapY = Math.min(min, (hi - lo) / n); topY = clamp((a + b) / 2 - gapY * n / 2, lo, hi - gapY * n); }

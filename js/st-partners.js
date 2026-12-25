@@ -36,7 +36,7 @@ export default function createPartners(ctx) {
   let hover = null, loaded = false, inT = 9, yaw = 0, yawT = 0, tx = 0, ty = 0, cy = 3;
   let cols = 2;
   // عدد الأعمدة حسب شكل المساحة: شاشة قصيرة يعني لوح أعرض وشعارات أكبر
-  const colsFor = () => { const sp = ctx.stagePx, h = sp.b - sp.t; return !ctx.mobile() ? 3 : h > 1 && h < 340 ? 4 : 2; };
+  const colsFor = () => { const sp = ctx.stagePx, h = sp.b - sp.t; return !ctx.mobile() ? 3 : h > 1 && (h < 340 || (sp.r - sp.l) / h > 1.15) ? 4 : 2; };
   function layout() {
     cols = colsFor(); const m = ctx.mobile(), rows = Math.ceil(items.length / cols);
     const w = cols * TW + (cols - 1) * GAP, h = rows * TH + (rows - 1) * GAP, pad = 0.42; cy = h / 2 + pad + 0.3;
