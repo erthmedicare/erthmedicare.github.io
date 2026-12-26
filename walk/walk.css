@@ -39,9 +39,9 @@
 #walk .pill{padding:7px 16px;border-radius:22px;font-weight:600;font-size:15px;line-height:1.5;white-space:nowrap}
 #walk #w-hint{position:absolute;inset-inline:0;bottom:calc(88px + var(--sab));display:grid;justify-items:center;gap:12px;pointer-events:none;opacity:0;transition:opacity .5s}
 #walk #w-hint.on{opacity:1}
-#walk #w-hint i{width:2px;height:54px;border-radius:2px;background:linear-gradient(rgba(255,255,255,0),#fff);position:relative}
+#walk #w-hint i{width:2px;height:30px;border-radius:2px;background:linear-gradient(rgba(255,255,255,0),#fff);position:relative}
 #walk #w-hint i::after{content:"";position:absolute;bottom:-7px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(8,10,40,.45);animation:w-up 1.9s cubic-bezier(.4,0,.2,1) infinite}
-@keyframes w-up{0%{transform:none;opacity:0}20%{opacity:1}75%{transform:translateY(-50px);opacity:1}100%{transform:translateY(-54px);opacity:0}}
+@keyframes w-up{0%{transform:none;opacity:0}20%{opacity:1}75%{transform:translateY(-27px);opacity:1}100%{transform:translateY(-30px);opacity:0}}
 #walk #w-cue,#walk #w-turn{position:absolute;left:50%;bottom:calc(84px + var(--sab));display:flex;align-items:center;gap:9px;transform:translate(-50%,8px);opacity:0;visibility:hidden;transition:opacity .45s,transform .45s,visibility .45s;pointer-events:none}
 #walk #w-cue.on,#walk #w-turn.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
 #walk #w-turn svg{flex:none;width:20px;height:20px;color:var(--mint)}
@@ -93,9 +93,12 @@
 /* closing the walk, and booking at its end */
 #walk #w-exit{position:absolute;z-index:2;inset-inline-start:14px;top:calc(12px + var(--sat));width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 #walk #w-exit svg{width:21px;height:21px;stroke-width:2.1}
-#walk #w-book{position:absolute;left:50%;top:calc(70% + 54px);transform:translate(-50%,6px);padding:9px 22px;border-radius:24px;font-weight:700;font-size:16px;white-space:nowrap;background:#fff;color:#2c2f6e;opacity:0;visibility:hidden;transition:opacity .8s,transform .8s,visibility .8s}
+#walk #w-book{position:absolute;left:50%;top:min(70% + 54px,100% - 128px - var(--sab));transform:translate(-50%,6px);padding:9px 22px;border-radius:24px;font-weight:700;font-size:16px;white-space:nowrap;background:#fff;color:#2c2f6e;opacity:0;visibility:hidden;transition:opacity .8s,transform .8s,visibility .8s}
 #walk #w-again.on + #w-book{opacity:1;visibility:visible;transform:translate(-50%,0)}
 #walk #w-veil,#walk #w-sheet{z-index:3}
 /* wide screens: the sheet opens in the middle */
 @media(min-width:720px){#walk #w-sheet{inset-inline:auto;left:50%;bottom:auto;top:50%;width:400px;max-height:calc(100% - 48px);border-radius:24px;padding:16px 22px 22px;transform:translate(-50%,-46%);opacity:0;visibility:hidden;transition:transform .34s cubic-bezier(.2,.86,.24,1),opacity .28s,visibility .28s}
 #walk #w-sheet.on{transform:translate(-50%,-50%);opacity:1;visibility:visible}#walk #w-sheet::before{display:none}#walk #w-ctl{bottom:22px}#walk #w-hint{bottom:96px}#walk #w-cue,#walk #w-turn{bottom:92px}}
+/* short phones: the close button stays above the hanging signs, never on them */
+#walk #w-exit::before{content:"";position:absolute;inset:-8px;border-radius:50%}
+@media(max-height:730px) and (max-width:719px){#walk #w-exit{top:calc(3px + var(--sat));inset-inline-start:8px;width:36px;height:36px}#walk #w-exit svg{width:18px;height:18px}#walk #w-hint{bottom:calc(76px + var(--sab))}#walk #w-cue,#walk #w-turn{bottom:calc(78px + var(--sab))}}
