@@ -282,7 +282,7 @@ function resize() {
 let time = 0, lastNow = 0, frameNo = 0, wasBlocked = false;
 let paused = false; // للفحص: نوقف الحركة ونحرك الإطارات يدوياً
 const draw = () => post.render(scene, camera, fx && fx.drawn ? fx : null, time);
-let rafNo = 0;
+let rafNo = 0, late = 0;
 function frame(now) { requestAnimationFrame(frame); if (div > 1 && rafNo++ % div) return; step(now); }
 function step(now) {
   // وقت الفريم من ساعة الشاشة نفسها (مو من ساعة الكود)، عشان الحركة تمشي بخطوات متساوية
@@ -291,7 +291,10 @@ function step(now) {
   if (ui.blocking()) { wasBlocked = true; return; } // القائمة أو نافذة الحجز تغطي المشهد: نوقف الرسم
   if (wasBlocked) { wasBlocked = false; tick(1 / 60); return; }
   govern(raw);
-  tick(Math.min(0.05, raw));
+  let dt = Math.min(0.05, raw);
+  // دخول باب الجولة يمشي بالساعة: لو الجهاز ضعيف وتأخر الرسم أكثر من 0.6 ثانية نلحق الوقت، فما يبقى القسم فاضي قدام الزائر
+  if (stations[current].id === 'tour' && (trans ? trans.phase === 1 : enterT < 2.5)) { late += raw - dt; if (late > 0.6) { const x = Math.min(late - 0.6, 1); dt += x; late -= x; } } else late = 0;
+  tick(dt);
 }
 function tick(dt) {
   time += dt; if (trans) runTrans(dt); const t = time, st = stations[current];
