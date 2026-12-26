@@ -20,7 +20,7 @@ export default function createAbout(ctx) {
   let hover = null, sel = null, active = false, cs = 1, inT = 9;
   const world = new THREE.Vector3(), scr = {};
   function layout() {
-    const m = ctx.mobile(); cs = m ? 0.8 : 1; floor.scale.setScalar(m ? 0.56 : 1.12); floor.position.y = m ? -0.62 : -0.5;
+    const m = ctx.mobile(); cs = m ? 0.8 : 1; floor.scale.setScalar(m ? 0.56 : 1.12); floor.position.y = m ? -0.85 : -0.8;
     const rows = m ? [[-1.25, 1.25], [-2.3, 0, 2.3], [-1.25, 1.25]] : [[-4.5, -1.5, 1.5, 4.5], [-3.0, 0, 3.0]];
     const ys = m ? [6.3, 3.75, 1.2] : [4.75, 1.65]; let k = 0;
     rows.forEach((r, ri) => r.forEach((x) => { items[k].base.set(x, ys[ri], (k % 2) * -0.5); k++; }));
