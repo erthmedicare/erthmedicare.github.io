@@ -552,11 +552,11 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
 @media (max-width: 340px) { #cOf { display: none; } #cName { font-size: var(--t-s); } .top-actions .btn.primary { padding: 0 12px; white-space: nowrap; } .brand img { display: none; } .t-actions { gap: 6px; } .t-actions .btn { padding: 0 10px; } }
 @media (max-width: 860px) and (max-height: 640px) and (orientation: portrait) { #panel { height: 72vh; } #panelBody { padding-top: 24px; } #panelBody .p-title { font-size: 22px; line-height: 1.45; } } /* اللوحة في الشاشة القصيرة: العنوان ما ياخذ المساحة كلها */
 
-/* ── قسم الجولة داخل المركز: صورة الممر داخل إطار الباب ── */
-.tdoor { overflow: hidden; border-radius: 4px; background: #1a1d4c; }
-.tdoor img { position: absolute; inset: -6%; width: 112%; height: 112%; max-width: none; object-fit: cover; display: block; transform: scale(var(--z, 1)) translate3d(var(--x, 0), var(--y, 0), 0); transform-origin: 46% 56%; will-change: transform; }
-.tdoor b { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; white-space: nowrap; padding: 13px 26px; border-radius: 40px; font-size: 25px; font-weight: 700; color: #fff; background: rgba(28,31,82,.62); border: 1.5px solid rgba(255,255,255,.5); }
-.tdoor b svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* ── قسم «استكشف مركز إرث»: صورة المدخل ── */
+.tdoor { overflow: hidden; background: #1a1d4c; }
+.tdoor img { position: absolute; inset: -1.2%; width: 102.4%; height: 102.4%; max-width: none; object-fit: cover; object-position: 50% var(--py, 50%); display: block; transform: scale(var(--z, 1)) translate3d(var(--x, 0), 0, 0); transform-origin: 62% 46%; will-change: transform; }
+.tdoor b { position: absolute; left: var(--door, 31%); bottom: 6.5%; transform: translateX(-50%); display: flex; align-items: center; gap: .45em; white-space: nowrap; padding: .48em 1.05em; border-radius: 3em; font-size: var(--fs, 31px); font-weight: 700; color: #fff; background: rgba(28,31,82,.72); border: 2px solid rgba(255,255,255,.55); }
+.tdoor b svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 /* عشرة أقسام في القائمة على الشاشات القصيرة */
 @media (max-height: 600px) { #menu button { font-size: 18px; padding: 4px 12px; } #menu ol { gap: 0; } }
 .tour-on #gl, .tour-on .crisp { visibility: hidden; }

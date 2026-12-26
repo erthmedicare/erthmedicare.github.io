@@ -144,7 +144,7 @@ export function crispLayer(ctx, cls = '') {
   const corner = new THREE.Vector3(), pts = new Array(8), pp = {}; let on = false;
   const api = {
     layer,
-    add(el, w, h) { el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.visibility = 'hidden'; layer.append(el); return { el, w, h, inv: _adj(_basis([0, 0, w, 0, 0, h, w, h])), on: false, bright: -1, z: -1 }; },
+    add(el, w, h) { el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.visibility = 'hidden'; layer.append(el); const o = { el, w, h, inv: _adj(_basis([0, 0, w, 0, 0, h, w, h])), on: false, bright: -1, z: -1, resize(a, b) { o.w = a; o.h = b; el.style.width = a + 'px'; el.style.height = b + 'px'; o.inv = _adj(_basis([0, 0, a, 0, 0, b, a, b])); } }; return o; },
     off(o) { if (o.on) { o.on = false; o.el.style.visibility = 'hidden'; } return 0; },
     // يركّب العنصر على مستطيل نصف عرضه hw ونصف ارتفاعه hh في إحداثيات المجسم mesh، ويرجع عرضه على الشاشة
     place(o, mesh, hw, hh, z = 0, bright = 1) {

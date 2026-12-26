@@ -1,10 +1,11 @@
-// جولة داخل المركز: باب بإطار أبيض، ومن خلاله ممر إرث الحقيقي وشعاره المضيء، وقدامه خطوات من نقاط الشعار تنوّر بالترتيب.
-// الضغط على الباب يفتح جولة المشي (مجلد walk) فوق الموقع. ملفاتها ما تنزل إلا وقت الفتح.
+// استكشف مركز إرث: صورة كبيرة لمدخل المركز (مولّدة، وشعار إرث الأصلي مركّب عليها) تملا مساحة القسم، بمقاس طولي وعرضي.
+// الضغط على الصورة يفتح جولة المشي (مجلد walk) فوق الموقع. ملفاتها ما تنزل إلا وقت الفتح.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { C, damp, clamp, easeOut, podium, crispLayer } from './lib.js';
+import { damp, clamp, easeOut, crispLayer } from './lib.js';
 
-const W = 2.9, H = 4.35, T = 0.24, D = 0.5; // فتحة الباب، وسماكة إطاره وعمقه
+const H = 5, PX = 900; // ارتفاع الصورة في المشهد، وارتفاعها كعنصر HTML
+const PIC = { a: { src: 'assets/img/tour-hero-a.webp', r: 1086 / 1448, y: 0.4, door: 30 }, b: { src: 'assets/img/tour-hero-b.webp', r: 1536 / 1024, y: 0.5, door: 33 } }; // طولي وعرضي: النسبة، ومكان القص من فوق، ومكان الباب من اليسار
 const V = window.ERTH_V || '1', UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M5.5 12 12 5.5l6.5 6.5"/></svg>';
 
 let walk = null, busy = false;
@@ -13,22 +14,31 @@ const css = () => document.getElementById('walk-css') ? Promise.resolve() : new 
 export default function createTour(ctx) {
   const { ui } = ctx, crisp = crispLayer(ctx, 'tour');
   const group = new THREE.Group(), door = new THREE.Group(), pickables = [], it = { door: true }; group.add(door);
-  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0, envMapIntensity: 0.7 }), teal = new THREE.MeshStandardMaterial({ color: C.teal, roughness: 0.4, metalness: 0, emissive: C.teal, emissiveIntensity: 0.35 });
-  const box = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.18), m); o.position.set(x, y, z); o.userData.pick = it; pickables.push(o); door.add(o); return o; };
-  box(T, H + T, D, -(W + T) / 2, (H + T) / 2, 0, white); box(T, H + T, D, (W + T) / 2, (H + T) / 2, 0, white); box(W + T * 2, T, D, 0, H + T / 2, 0, white);
-  // خط فيروزي على حافة الفتحة من الداخل
-  const e = 0.05; box(e, H, 0.06, -W / 2 + e / 2, H / 2, D / 2, teal); box(e, H, 0.06, W / 2 - e / 2, H / 2, D / 2, teal); box(W, e, 0.06, 0, H - e / 2, D / 2, teal);
-  // الصورة: سطح داخل الباب، وفوقه نفس الصورة كعنصر HTML واضح
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ color: 0x1a1d4c, roughness: 1, metalness: 0, envMapIntensity: 0 })); face.position.set(0, H / 2, D / 2 - 0.1); face.userData.pick = it; pickables.push(face); door.add(face);
-  const pic = ui.el('div', 'tdoor', `<img alt="" draggable="false" decoding="async"><b>${UP}<span>ادخل</span></b>`), img = pic.querySelector('img'), pw = 440, ph = Math.round(pw * H / W), o = crisp.add(pic, pw, ph);
-  const pod = podium(2.25); group.add(pod); door.position.z = -0.75;
-  // خطوات قدام الباب
-  const steps = [0, 1, 2].map((i) => { const m = new THREE.MeshStandardMaterial({ color: i % 2 ? C.purple : C.teal, roughness: 0.4, metalness: 0, emissive: i % 2 ? C.purple : C.teal, emissiveIntensity: 0.1 }), s = new THREE.Mesh(new RoundedBoxGeometry(0.4, 0.05, 0.4, 3, 0.02), m); s.rotation.y = Math.PI / 4; s.position.set((i % 2 ? 0.24 : -0.24), 0.03, 1.25 - i * 0.55); group.add(s); return { s, m }; });
+  // الصورة: سطح بزوايا مدوّرة، وفوقه نفس الصورة كعنصر HTML واضح
+  const mat = new THREE.MeshStandardMaterial({ color: 0x1a1d4c, roughness: 1, metalness: 0, envMapIntensity: 0 }), rim = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0, envMapIntensity: 0.8 });
+  const face = new THREE.Mesh(new THREE.BufferGeometry(), mat), back = new THREE.Mesh(new THREE.BufferGeometry(), rim); back.position.z = -0.09; for (const m of [face, back]) { m.userData.pick = it; pickables.push(m); door.add(m); }
+  door.position.y = H / 2;
+  const pic = ui.el('div', 'tdoor', `<img alt="مدخل مركز إرث واستقباله" draggable="false" decoding="async"><b>${UP}<span>ادخل</span></b>`), img = pic.querySelector('img'), o = crisp.add(pic, PX, PX);
+  const tex = {}; let W = 0, key = '', wanted = false;
+  function plate(w, h, r) { const s = new THREE.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0); s.lineTo(x + w, y + h - r); s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2); s.lineTo(x + r, y + h); s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI); s.lineTo(x, y + r); s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5); return s; }
+  // نفس الصورة على المجسم، عشان تبان وهو يتكوّن في الانتقال
+  function paint() {
+    if (!wanted || !key) return; const p = PIC[key]; if (!img.src.endsWith(p.src)) img.src = p.src;
+    const put = (x) => { if (PIC[key] !== p) return; const a = W / H, c = a > p.r ? [1, p.r / a] : [a / p.r, 1]; x.repeat.set(c[0] / W, c[1] / H); x.offset.set(0.5, 1 - p.y * (1 - c[1]) - c[1] / 2); mat.color.set(0); mat.emissive.set(0xffffff); mat.emissiveMap = x; mat.needsUpdate = true; };
+    if (tex[key]) put(tex[key]); else new THREE.TextureLoader().load(p.src, (x) => { x.colorSpace = THREE.SRGBColorSpace; tex[p === PIC.a ? 'a' : 'b'] = x; put(x); });
+  }
+  // مقاس الصورة ياخذ شكل المساحة المتاحة: طولية في الجوال الطويل، وعرضية في الشاشات القصيرة
+  function fit() {
+    const sp = ctx.stagePx, w = sp.r - sp.l, h = sp.b - sp.t; if (w < 40 || h < 40) return false; let a = clamp(w / h, 0.62, 1.7); if (a > 1.2 && a < 1.4) a = a < 1.3 ? 1.2 : 1.4;
+    const nw = H * a; if (Math.abs(nw - W) < 0.04) return false; W = nw; key = a < 1.3 ? 'a' : 'b'; const r = 0.2;
+    face.geometry.dispose(); face.geometry = new THREE.ShapeGeometry(plate(W, H, r), 8); back.geometry.dispose(); back.geometry = new THREE.ExtrudeGeometry(plate(W + 0.1, H + 0.1, r + 0.05), { depth: 0.06, bevelEnabled: false, curveSegments: 8 });
+    o.resize(Math.round(PX * a), PX); pic.style.borderRadius = Math.round(r / H * PX) + 'px'; pic.style.setProperty('--py', PIC[key].y * 100 + '%'); pic.style.setProperty('--door', PIC[key].door + '%'); paint(); return true;
+  }
 
-  let hover = false, k = 0, inT = 9, px = 0, py = 0, bow = 0;
+  let hover = false, k = 0, inT = 9, px = 0, fs = 0, bow = 0;
   function layout() {
-    const m = ctx.mobile();
-    st.view = m ? { look: [0, 2.2, 0], dir: [0, 0.07, 1], fitW: 4.7, fitH: 5.7 } : { look: [0, 2.1, 0], dir: [0.16, 0.07, 1], fitW: 6.6, fitH: 6.0 };
+    if (!W && !fit()) W = 0;
+    const m = ctx.mobile(), w = W || H * 0.8; st.view = { look: [0, H / 2, 0], dir: [m ? 0 : 0.1, 0.01, 1], fitW: w * (m ? 1.03 : 1.1), fitH: H * (m ? 1.03 : 1.12) };
   }
   async function open(btn) {
     if (busy || walk) return; busy = true; const say = btn && btn.isConnected ? btn : null, old = say && say.textContent; if (say) say.textContent = 'جارٍ الفتح...';
@@ -45,23 +55,19 @@ export default function createTour(ctx) {
     busy = false;
   }
   const st = {
-    id: 'tour', group, pickables, view: null, resize: layout,
+    id: 'tour', group, pickables, view: null, resize: layout, restage() { if (fit()) layout(); },
     prepare() {
-      if (img.src) return; img.src = 'assets/img/tour-door.webp';
-      // نفس الصورة على المجسم، عشان تبان وهو يتكوّن في الانتقال
-      new THREE.TextureLoader().load(img.src, (x) => { x.colorSpace = THREE.SRGBColorSpace; x.repeat.set(0.87, 0.87); x.offset.set(0.062, 0.058); const m = face.material; m.color.set(0); m.emissive.set(0xffffff); m.emissiveMap = x; m.needsUpdate = true; });
+      wanted = true; fit(); paint();
     },
     enter() { inT = 0; },
     leave() { hover = false; crisp.hide(); },
     update(dt, t) {
-      inT += dt; k = damp(k, hover ? 1 : 0, 6, dt); const inside = ctx.pointer.inside && !ctx.coarse;
-      px = damp(px, inside ? ctx.pointer.x : Math.sin(t * 0.5) * 0.35, 3, dt); py = damp(py, inside ? ctx.pointer.y : 0, 3, dt); bow = damp(bow, 0, 4, dt);
-      const a = easeOut(clamp((inT - 0.1) / 0.8, 0, 1)); door.rotation.y = px * 0.12 + (1 - a) * 0.5 + bow; door.scale.setScalar(1 + k * 0.025);
-      steps.forEach(({ m }, i) => { const w = (t * 0.9 - i * 0.28) % 1.6; m.emissiveIntensity = 0.08 + 0.8 * Math.max(0, 1 - Math.abs(((w + 1.6) % 1.6) - 0.3) * 3.2); });
-      teal.emissiveIntensity = 0.35 + k * 0.5;
-      // المشهد ورا الباب يقرب بهدوء كأنك تمشي له
-      const z = 1.02 + 0.07 * (0.5 - 0.5 * Math.cos(t * 0.45)) + k * 0.06; pic.style.setProperty('--z', z.toFixed(4)); pic.style.setProperty('--x', (px * -1.6).toFixed(2) + '%'); pic.style.setProperty('--y', (py * 1.0).toFixed(2) + '%');
-      crisp.show(); crisp.place(o, face, W / 2 - e, (H - e) / 2, 0.02, 1);
+      st.restage(); inT += dt; k = damp(k, hover ? 1 : 0, 6, dt); const inside = ctx.pointer.inside && !ctx.coarse;
+      px = damp(px, inside ? ctx.pointer.x : Math.sin(t * 0.5) * 0.35, 3, dt); bow = damp(bow, 0, 4, dt);
+      const a = easeOut(clamp((inT - 0.1) / 0.8, 0, 1)); door.rotation.y = px * (ctx.mobile() ? 0.035 : 0.09) + (1 - a) * 0.4 + bow; door.scale.setScalar(1 + k * 0.012);
+      // الصورة تقرب بهدوء كأنك تمشي للباب، وتبقى حوافها والشعار كاملة
+      const z = 1 + 0.018 * (0.5 - 0.5 * Math.cos(t * 0.45)) + k * 0.012; pic.style.setProperty('--z', z.toFixed(4)); pic.style.setProperty('--x', (px * -0.5).toFixed(2) + '%');
+      crisp.show(); if (W) { const f = Math.round(Math.max(31, 15.5 * o.w / (crisp.place(o, face, W / 2, H / 2, 0.01, 1) || o.w))); if (Math.abs(f - fs) > 1) { fs = f; pic.style.setProperty('--fs', f + 'px'); } }
     },
     hover(d) { hover = !!d; },
     click() { open(); },
