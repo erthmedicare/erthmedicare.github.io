@@ -8,6 +8,7 @@ import * as ui from './ui.js';
 import { makeBackground, makeDust, damp, clamp, easeOut, C, setTextureHook, fastPick } from './lib.js';
 import createHero from './st-hero.js';
 import createAbout from './st-about.js';
+import createTour from './st-tour.js';
 import createBody, { createBodyWait } from './st-body.js';
 import createTools from './st-tools.js';
 import createTeam from './st-team.js';
@@ -121,6 +122,8 @@ const ctx = {
   project(world, out = {}) { _v.copy(world).project(camera); out.x = (_v.x * 0.5 + 0.5) * W; out.y = (-_v.y * 0.5 + 0.5) * H; out.behind = _v.z > 1; return out; },
   go: (id) => go(typeof id === 'number' ? id : STATIONS.findIndex((s) => s.id === id)),
   station: (id) => stations[STATIONS.findIndex((s) => s.id === id)],
+  // الجولة مفتوحة فوق الموقع: نوقف الرسم ونترك ذاكرة كرت الشاشة لها، ونرجعها لما تنقفل
+  sleep(v) { ui.state.walkOpen = v; if (v) post.setSize(16, 16); else { resize(); shadowNow = true; } },
   // تجهيز خامات مجموعة قبل ما تظهر، عشان ما يصير تقطيع أول مرة
   compile(group) { const v = group.visible; group.visible = true; renderer.compile(scene, camera); group.visible = v; },
 };
@@ -156,6 +159,7 @@ const KINDS = [
   { mv: { x: 2.2, ry: 0.5, s: 0.97 } }, // 1 مسح جانبي: خط ضوء يعبر المسرح
   { mv: { ry: 1.0, y: 0.35, s: 0.88 } }, // 2 دوامة: تتجمع من القلب وتلف
 ];
+const kindOf = (i) => { const k = STATIONS.findIndex((s) => s.id === 'tour'); return i === k ? 0 : (i > k ? i - 1 : i) % 3; }; // كل قسم يحتفظ بانتقاله المعتمد، وقسم الجولة له الموجة
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tap = { x: 0.5, y: 0.5, t: -9 };
 function trMove(kind, dir) { const m = KINDS[kind].mv; return { x: (m.x || 0) * dir, y: m.y || 0, z: m.z || 0, ry: m.ry || 0, s: m.s || 1 }; } // حركة وحدة خفيفة لكل الانتقالات: القسم ينسحب بهدوء، والتنويع يجي من دخلة كل قسم بمحتواه (ownIntro)
@@ -171,9 +175,9 @@ function pose(st, mv, k, flip) { // k: 0 في مكانه، 1 برا المسرح
 }
 function go(i) {
   i = clamp(i, 0, stations.length - 1); if (!started || i === current || switching) return;
-  if (Math.abs(i - 2) <= 1) needBody(); // قرب من قسم الجسم (اللي قبله أو بعده أو هو نفسه)
+  if (Math.abs(i - STATIONS.findIndex((s) => s.id === 'body')) <= 1) needBody(); // قرب من قسم الجسم (اللي قبله أو بعده أو هو نفسه)
   ui.closePanel(); ui.hideTip(); setHover(null); switching = true; ui.setFxLabel(i); ui.fxOn(true);
-  const dirT = i > current ? 1 : -1, kind = i % 3; trans = { to: i, t: 0, phase: 0, mv: trMove(kind, dirT), dir: dirT, kind };
+  const dirT = i > current ? 1 : -1, kind = kindOf(i); trans = { to: i, t: 0, phase: 0, mv: trMove(kind, dirT), dir: dirT, kind };
   const fresh = performance.now() - tap.t < 450; post.tr.uTrO.value.set(fresh ? tap.x : stage.cx, fresh ? tap.y : 1 - stage.cy); post.tr.uTrK.value = kind; post.tr.uTrD.value = dirT;
   if (!REDUCED) { aim(stations[current], kind, dirT); try { sparks.out(stations[current]); } catch (e) { console.warn('sparks', e); } }
   fx && fx.play(i, i < current);
@@ -349,7 +353,7 @@ async function start() {
   ctx.assets.spine = await pS; mark('skeleton');
   try { ctx.assets.spine.updateMatrixWorld(true); fx = createFx({ scene, skeleton: ctx.assets.spine, textEl: document.getElementById('fxText') }); } catch (e) { console.warn('fx', e); fx = null; }
   await Promise.race([document.fonts.ready.catch(() => {}), new Promise((r) => setTimeout(r, 1200))]); mark('fonts');
-  const makers = [createHero, createAbout, createBody, createTools, createTeam, createPodcast, createLibrary, createPartners, createContact], BODY = makers.indexOf(createBody);
+  const makers = [createHero, createAbout, createTour, createBody, createTools, createTeam, createPodcast, createLibrary, createPartners, createContact], BODY = makers.indexOf(createBody);
   const mount = (st, i) => { st.home = i * SP; st.group.position.x = st.home; st.group.visible = false; scene.add(st.group); shadowize(st.group); morphify(st.group); return st; };
   const bodyStub = () => createBodyWait(ctx, () => needBody());
   stations = makers.map((mk, i) => mount(i === BODY ? bodyStub() : mk(ctx), i)); mark('stations');
@@ -373,7 +377,7 @@ async function start() {
   // مساحة المجسمات تنقاس من جديد الآن: القياس الأول صار قبل ما ينكتب عنوان القسم وتتحمل الخطوط، فكان الكلام يتراكب مع المجسم عند أول فتح
   ui.stageDirty(4000); document.fonts.ready.then(() => ui.stageDirty(2500)).catch(() => {}); addEventListener('load', () => ui.stageDirty(2500)); addEventListener('orientationchange', () => ui.stageDirty(2500));
   requestAnimationFrame(frame);
-  { if (LI && LI.leave) LI.leave(); else document.getElementById('loader').classList.add('done'); const s0 = stations[current]; s0.enter && s0.enter(); enterT = 0; if (s0.ownIntro && document.body.classList.contains('intro')) introT = 0; else endIntro(); if (!s0.ownIntro) { const kd = current % 3; trans = { to: current, t: 0, phase: 1, mv: trMove(kd, 1), dir: 1, kind: kd }; post.tr.uTrK.value = kd; post.tr.uTrD.value = 1; post.tr.uTrO.value.set(stage.cx, 1 - stage.cy); if (!REDUCED) { aim(s0, kd, 1); MU.uCut.value.set(-9, -0.2); try { sparks.in(s0); } catch (e) { console.warn('sparks', e); } } switching = true; ui.fxIn(true); } }
+  { if (LI && LI.leave) LI.leave(); else document.getElementById('loader').classList.add('done'); const s0 = stations[current]; s0.enter && s0.enter(); enterT = 0; if (s0.ownIntro && document.body.classList.contains('intro')) introT = 0; else endIntro(); if (!s0.ownIntro) { const kd = kindOf(current); trans = { to: current, t: 0, phase: 1, mv: trMove(kd, 1), dir: 1, kind: kd }; post.tr.uTrK.value = kd; post.tr.uTrD.value = 1; post.tr.uTrO.value.set(stage.cx, 1 - stage.cy); if (!REDUCED) { aim(s0, kd, 1); MU.uCut.value.set(-9, -0.2); try { sparks.in(s0); } catch (e) { console.warn('sparks', e); } } switching = true; ui.fxIn(true); } }
   // ── في الخلفية ──
   const calm = () => new Promise((res) => { const w = () => (introT < INTRO || switching || enterT < 1.2 ? setTimeout(w, 300) : res()); w(); }); // ننتظر لين تهدأ الحركة عشان التجهيز ما يقطّعها
   const warmRT = new THREE.WebGLRenderTarget(64, 64);

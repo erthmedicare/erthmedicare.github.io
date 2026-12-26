@@ -10,8 +10,8 @@ const title = $('#title'), tip = $('#tip'), panel = $('#panel'), panelBody = $('
 const leader = $('#leader'), leaderPath = $('#leaderPath'), leaderDot = $('#leaderDot');
 let nav = { go() {}, next() {}, prev() {}, current: 0 };
 let panelOnClose = null, leaderFn = null;
-export const state = { panelOpen: false, modalOpen: false, menuOpen: false };
-export const blocking = () => state.modalOpen || state.menuOpen;
+export const state = { panelOpen: false, modalOpen: false, menuOpen: false, walkOpen: false };
+export const blocking = () => state.modalOpen || state.menuOpen || state.walkOpen;
 
 // ── بناء القائمة والنقاط ──
 export function init(navApi) {
@@ -61,7 +61,7 @@ export function setTools(node) { const t = $('#stationTools'); t.innerHTML = '';
 
 // ── عمود الكلام على الجوال لازم يترك للمجسمات مساحة كافية مهما كانت الشاشة قصيرة. نقيس، ولو ما كفّت نصغّره درجة درجة:
 // 1 عنوان أصغر ومسافات أضيق، 2 بدون الكلمة الصغيرة فوق العنوان، 3 بدون سطر الوصف. الأزرار والعنوان ما ينشالوا أبداً ──
-const FIT = ['fit1', 'fit2', 'fit3'], NEED = { 0: 252, 2: 212, 8: 226 }; let fitI = 0;
+const FIT = ['fit1', 'fit2', 'fit3'], NEED = Object.fromEntries(STATIONS.map((s, i) => [i, { hero: 252, body: 212, contact: 226 }[s.id]]).filter((x) => x[1])); let fitI = 0;
 export const isPhone = () => innerWidth <= 860 || innerWidth <= 1000 && innerHeight <= 480; // نفس شرط الستايل: الجوالات الكبيرة بالعرض تاخذ شكل الجوال
 const sideWays = () => isPhone() && innerWidth > innerHeight && innerHeight <= 480; // الجوال بالعرض: الكلام في جنب والمجسمات في الجنب الثاني
 export function fitTitle(i = fitI) {

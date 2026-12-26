@@ -7,7 +7,7 @@ import { vert, STATIONS, SLOGAN } from './content.js';
 // من فوق لتحت: كل مجموعة فقرات = قسم من أقسام الموقع
 const GROUPS = [
   { to: 1, codes: ['c1', 'c2', 'c3'] }, { to: 2, codes: ['c4', 'c5', 'c6'] }, { to: 3, codes: ['c7', 't1', 't2'] }, { to: 4, codes: ['t3', 't4', 't5'] },
-  { to: 5, codes: ['t6', 't7', 't8'] }, { to: 6, codes: ['t9', 't10', 't11'] }, { to: 7, codes: ['t12', 'l1', 'l2'] }, { to: 8, codes: ['l3', 'l4', 'l5', 'sacrum'] },
+  { to: 5, codes: ['t6', 't7', 't8'] }, { to: 6, codes: ['t9', 't10', 't11'] }, { to: 7, codes: ['t12', 'l1'] }, { to: 8, codes: ['l2', 'l3'] }, { to: 9, codes: ['l4', 'l5', 'sacrum'] },
 ];
 
 export default function createHero(ctx) {
