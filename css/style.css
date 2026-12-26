@@ -250,7 +250,7 @@ body.panel-open #panelBody > * { opacity: 1; transform: none; transition: opacit
 .p-values b { align-self: stretch; display: grid; place-items: center; background: linear-gradient(160deg, #5f69bd, #4953A1); color: #fff; font-size: 18px; font-weight: 900; padding: 16px 6px; }
 .p-values span { padding: 13px 16px; font-size: 16.5px; line-height: 1.7; }
 .p-img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 20px; border: 1px solid var(--edge); }
-.p-cta { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 10px; margin: 6px -28px 0; padding: 16px 28px calc(18px + var(--safe-b)); background: linear-gradient(transparent, rgba(250,251,255,.97) 38%); }
+.p-cta { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 10px; margin: 6px -28px 0; padding: 16px 28px calc(18px + var(--safe-b)); background: linear-gradient(rgba(249,250,255,0), rgb(249,250,255) 30%); }
 .p-cta .btn { width: 100%; min-height: 56px; font-size: 18px; }
 .p-cta.two { grid-template-columns: 1fr 1fr; }
 .p-note { font-size: 13.5px; color: var(--muted); line-height: 1.7; }
@@ -560,3 +560,9 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
 /* عشرة أقسام في القائمة على الشاشات القصيرة */
 @media (max-height: 600px) { #menu button { font-size: 18px; padding: 4px 12px; } #menu ol { gap: 0; } }
 .tour-on #gl, .tour-on .crisp { visibility: hidden; }
+
+/* ── نسخة 36: الكلام ما يركب على زر الإغلاق ولا يبان من تحت أزرار اللوحة ── */
+:is(.panel-in, .modal-in)::after { content: ''; position: absolute; z-index: 2; inset: 0 0 auto 0; height: 74px; pointer-events: none; opacity: 0; transition: opacity .2s; background: linear-gradient(rgb(249,250,255) 78%, rgba(249,250,255,0)); }
+:is(.panel-in, .modal-in).scrolled::after { opacity: 1; }
+#panelBody:has(.p-cta)::after { display: none; }
+@media (max-width: 860px) { .p-cta.two .btn { font-size: 16px; line-height: 1.4; padding-block: 5px; } }

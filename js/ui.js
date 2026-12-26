@@ -27,6 +27,8 @@ export function init(navApi) {
   $('#bookBtn').onclick = () => openBooking();
   $('#panelClose').onclick = () => closePanel();
   $('#modalClose').onclick = () => closeModal();
+  // لما ينزل الكلام: شريط بلون اللوحة تحت زر الإغلاق عشان ما يركب عليه
+  for (const b of [panelBody, modalBody]) b.addEventListener('scroll', () => b.parentNode.classList.toggle('scrolled', b.scrollTop > 6), { passive: true });
   modal.addEventListener('pointerdown', (e) => { if (e.target === modal) closeModal(); });
   document.querySelector('.brand').onclick = (e) => { e.preventDefault(); nav.go(0); };
 }

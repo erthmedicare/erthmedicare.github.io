@@ -34,7 +34,7 @@ export default function createTour(ctx) {
     if (busy || walk) return; busy = true; const say = btn && btn.isConnected ? btn : null, old = say && say.textContent; if (say) say.textContent = 'جارٍ الفتح...';
     try {
       const [mod] = await Promise.all([import(new URL('walk/main.js?v=' + V, document.baseURI).href), css()]);
-      const r = ui.el('div'); r.id = 'walk'; r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', 'جولة داخل مركز إرث'); document.body.append(r);
+      const r = ui.el('div'); r.id = 'walk'; r.setAttribute('role', 'dialog'); r.setAttribute('aria-modal', 'true'); r.setAttribute('aria-label', 'استكشف مركز إرث'); document.body.append(r);
       ui.hideTip(); ctx.sleep(true); setTimeout(() => { if (walk) document.body.classList.add('tour-on'); }, 450);
       // زر الرجوع في الجوال يقفل الجولة بدل ما يطلع من الموقع
       history.pushState({ walk: 1 }, '', location.href); let popped = false; const pop = () => { popped = true; walk && walk.exit(); }; addEventListener('popstate', pop);
