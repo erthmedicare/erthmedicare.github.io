@@ -27,7 +27,7 @@ const HTML=`<div id="w-stage"><canvas id="w-view" tabindex="0" role="application
  <div id="w-sheet-b"></div>
 </section>
 <div id="w-fade"></div>
-<div id="w-load" role="status"><b>امشِ داخل مركز إرث</b><div id="w-lbar"><div id="w-lfill"></div></div></div>`;
+<div id="w-load" role="status"><b>استكشف مركز إرث</b><div id="w-lbar"><div id="w-lfill"></div></div></div>`;
 
 // Opens the walk inside `root` (an empty #walk over the app). hooks.closed(book) is called once it is shut.
 export function openWalk(root,base,hooks={}){

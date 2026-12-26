@@ -169,7 +169,7 @@ export function makeBoards({root,signal,E,P,place,LAST,closing,stopsOf={},view,w
     for(let j=0;j<r.length;j+=2){const near=air-Math.hypot(Math.max(L-r[j],0,r[j]-R),Math.max(T-r[j+1],0,r[j+1]-B));if(near>worst)worst=near;}}});return worst;};
   let v=[];
   if(list.length&&hit()>0){let bc=1e9;const wide=Math.max(...list.map(q=>Math.min(widthOf(),(H*.46)*BW/q.m.H)));
-   for(const ks of[1,.97,.94])for(const gmax of[1.42,1.2])for(const up of[0,6,12].filter(x=>top()-x>=30||!x)){const lim=Math.max(0,(W-wide*ks)/2-14),step=Math.max(4,lim/24);
+   for(const ks of[1,.97,.94,.9,.86,.82])for(const gmax of[1.42,1.2])for(const up of[0,6,12].filter(x=>top()-x>=30||!x)){const lim=Math.max(0,(W-wide*ks)/2-14),step=Math.max(4,lim/24);
     for(let d=0;d<=lim+.01;d+=step)for(const sg of d?[-1,1]:[1]){const cost=d+up*1.5+(1-ks)*600+(gmax<1.42?10:0);if(cost<bc&&hit(sg*d,up,ks,gmax)<=0){v=[sg*d,up,ks,gmax];bc=cost;}}}}
   hung[n]={key,v};return v;};
  // the camera a sign is drawn with when the visitor has turned to the side: the sign itself stays where it hangs
