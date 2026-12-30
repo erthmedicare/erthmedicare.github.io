@@ -37,6 +37,26 @@
   <p id="loadtxt">نجهّز لك الجولة...</p>
 </div>
 
+<!-- صفحة بديلة بسيطة: تظهر لو الـ3D ما قدر يفتح على جهاز الزائر أو تأخر، وتختفي لحالها أول ما يجهز الموقع -->
+<section id="plain" hidden>
+  <img src="assets/img/erth-logo.webp" alt="مركز إرث الرعاية الطبية" width="190">
+  <p>للحجز والاستفسار، تواصل معنا مباشرة</p>
+  <a class="btn wa" href="https://wa.me/966553661414" target="_blank" rel="noopener">واتساب</a>
+  <a class="btn line" href="tel:+966553661414">اتصال <span dir="ltr">0553 66 1414</span></a>
+</section>
+<script>
+(function () {
+  var box = document.getElementById('plain'), ready = false;
+  function set(on) { box.hidden = !on; document.body.classList.toggle('plain', on); }
+  var late = setTimeout(function () { if (!ready) set(true); }, 12000);
+  window.__erthPlain = { show: function () { if (!ready) set(true); }, hide: function () { ready = true; clearTimeout(late); set(false); } };
+  addEventListener('error', function (e) { // ملف من ملفات الموقع ما اشتغل أو ما نزل (مثلاً الجهاز ما يدعم WebGL)
+    var f = e.filename || (e.target && e.target.tagName === 'SCRIPT' && e.target.src) || '';
+    if (f.indexOf(location.origin + '/js/') === 0 || f.indexOf(location.origin + '/vendor/') === 0) window.__erthPlain.show();
+  }, true);
+})();
+</script>
+
 <header id="top">
   <a class="brand" href="#hero" aria-label="مركز إرث الرعاية الطبية">
     <img src="assets/img/erth-mark.webp" alt="">

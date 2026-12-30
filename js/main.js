@@ -379,6 +379,7 @@ async function start() {
   const LI = window.__logoIntro; if (LI && LI.ready) { try { await LI.ready; } catch (e) { /* نكمل بدونه */ } } mark('logo');
   // مساحة المجسمات تنقاس من جديد الآن: القياس الأول صار قبل ما ينكتب عنوان القسم وتتحمل الخطوط، فكان الكلام يتراكب مع المجسم عند أول فتح
   ui.stageDirty(4000); document.fonts.ready.then(() => ui.stageDirty(2500)).catch(() => {}); addEventListener('load', () => ui.stageDirty(2500)); addEventListener('orientationchange', () => ui.stageDirty(2500));
+  if (window.__erthPlain) window.__erthPlain.hide(); // الموقع جهز: لو الصفحة البديلة ظاهرة ترجع تختفي
   requestAnimationFrame(frame);
   { if (LI && LI.leave) LI.leave(); else document.getElementById('loader').classList.add('done'); const s0 = stations[current]; s0.enter && s0.enter(); enterT = 0; if (s0.ownIntro && document.body.classList.contains('intro')) introT = 0; else endIntro(); if (!s0.ownIntro) { const kd = kindOf(current); trans = { to: current, t: 0, phase: 1, mv: trMove(kd, 1), dir: 1, kind: kd }; post.tr.uTrK.value = kd; post.tr.uTrD.value = 1; post.tr.uTrO.value.set(stage.cx, 1 - stage.cy); if (!REDUCED) { aim(s0, kd, 1); MU.uCut.value.set(-9, -0.2); try { sparks.in(s0); } catch (e) { console.warn('sparks', e); } } switching = true; ui.fxIn(true); } }
   // ── في الخلفية ──
@@ -426,4 +427,4 @@ async function start() {
     mark('warm');
   })();
 }
-start().catch((e) => { console.error(e); document.getElementById('loader').classList.add('err'); document.getElementById('loadtxt').textContent = 'تعذّر فتح الموقع. حدّث الصفحة وحاول مرة ثانية.'; });
+start().catch((e) => { console.error(e); if (window.__erthPlain) window.__erthPlain.show(); document.getElementById('loader').classList.add('err'); document.getElementById('loadtxt').textContent = 'تعذّر فتح الموقع. حدّث الصفحة وحاول مرة ثانية.'; });

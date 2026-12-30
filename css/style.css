@@ -414,6 +414,14 @@ body.intro-done :is(#dock, #rail) { animation: introFade 1s ease both; }
 #loader.err p { display: block; }
 #loader { transition: opacity .45s ease, visibility .45s; }
 
+/* الصفحة البديلة لما الـ3D ما يفتح: شعار وواتساب واتصال */
+#plain { position: fixed; inset: 0; z-index: 95; display: grid; align-content: safe center; justify-items: center; gap: 16px; padding: 28px 24px calc(28px + var(--safe-b)); overflow-y: auto; touch-action: manipulation; text-align: center; background: radial-gradient(90% 70% at 50% 42%, #ffffff 0%, var(--night) 70%); }
+#plain[hidden] { display: none; }
+#plain img { width: min(48vw, 190px); height: auto; }
+#plain p { margin: 8px 0; font-size: 18px; font-weight: 600; line-height: 1.8; }
+#plain .btn { width: min(100%, 320px); min-height: 56px; font-size: 18px; }
+body.plain > :not(#plain) { visibility: hidden; }
+
 /* شعار الفتح المتحرك: يتركب من أجزائه (فقرات، خط، اسم) ثم يطير لشعار أعلى الصفحة */
 #loader img { opacity: 0; animation: none; }
 #loader.static img { opacity: 1; }
