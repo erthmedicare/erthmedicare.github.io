@@ -92,6 +92,9 @@ export const SERVICES = [
   { id: 'sport', title: 'تأهيل الإصابات الرياضية', desc: 'لمن يعانون من إصابات أثناء التمارين أو المنافسات، بهدف العودة الآمنة للحركة والأداء', layer: 'muscles', regions: ['knee', 'ankle', 'shoulder', 'hamstring'] },
   { id: 'postop', title: 'تأهيل ما بعد العمليات الجراحية', desc: 'مثل عمليات المفاصل، العمود الفقري، أو الكسور، بخطط دقيقة لإستعادة الوظيفة بشكل آمن وفعّال', layer: 'skeleton', regions: ['knee', 'hip', 'shoulder', 'lumbar'] },
   { id: 'chronic', title: 'الألم المزمن والإرهاق المزمن', desc: '', layer: 'body', regions: ['cervical', 'trapezius', 'lowback', 'piriformis'] },
+  // examples: أمثلة مكتوبة فقط (ما لها منطقة على الجسم تنفتح)
+  { id: 'women', title: 'صحة المرأة', desc: '', layer: 'body', regions: [], examples: ['ألم الظهر والحوض مع الحمل', 'التأهيل بعد الولادة والقيصرية', 'انفصال عضلات البطن', 'ضعف عضلات قاع الحوض', 'سلس البول'] },
+  { id: 'men', title: 'صحة الرجل', desc: '', layer: 'body', regions: [], examples: ['ألم الحوض المزمن', 'التأهيل بعد عملية البروستاتا', 'ضعف عضلات قاع الحوض', 'سلس البول'] },
 ];
 
 // ───────────── مناطق الجسم (نصوص للمراجعة) ─────────────

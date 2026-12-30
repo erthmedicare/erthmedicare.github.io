@@ -257,6 +257,7 @@ export function serviceNodes(pick) {
     const d = el('div', 'p-service', `<h3><em>${pad(k + 1)}</em>${esc(s.title)}</h3>${s.desc ? `<p>${esc(s.desc)}</p>` : ''}`);
     const chips = el('div', 'p-chips');
     s.regions.forEach((id) => { const r = REGIONS.find((x) => x.id === id); if (!r) return; const b = el('button', '', esc(r.name)); b.onclick = () => pick(id); chips.append(b); });
+    (s.examples || []).forEach((x) => chips.append(el('span', '', esc(x))));
     d.append(chips); nodes.push(d);
   });
   nodes.push(P.cta(button('احجز تقييمك', 'primary', () => openBooking())));
